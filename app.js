@@ -1,632 +1,633 @@
-/* ============================================
-   PCBQuest 主应用
-   ============================================ */
+/* ==========================================================
+   App — 路由 / 进度 / 关卡流程 / 音效实验室
+   ========================================================== */
 
 const App = {
-  // 状态
-  progress: {
-    completed: [],     // 已完成关卡 [1, 2, 3]
-    learned: [],       // 已学过理论
-    quizzed: [],       // 已做过测验
-    xp: 0,
-    startedAt: null
-  },
-
+  progress: { completed: [], learned: [], quizPassed: [], simPassed: [], xp: 0, startedAt: 0 },
+  currentLessonId: null,
   currentLesson: null,
-  currentQuizIndex: 0,
-  quizSelected: null,
-  quizAnswered: [],
+  quizIndex: 0,
+  quizScore: 0,
+  quizDone: [],
+  sim: null,
+  lab: null,
+  compareBtnAdded: false,
 
-  // 初始化
+  /* ---------------- 初始化 ---------------- */
   init() {
-    this.loadProgress();
-    this.bindKeys();
+    this.load();
     this.renderStats();
-    this.renderPhaseGroups();
-    this.showView('map');
+    this.renderMap();
+    this.show('map');
+    this.heroWave();
   },
 
-  // 本地存储
-  loadProgress() {
+  load() {
     try {
-      const saved = localStorage.getItem('pcbquest_progress');
-      if (saved) {
-        this.progress = JSON.parse(saved);
-      }
-    } catch(e) {}
+      const raw = localStorage.getItem('pcbquest_audio');
+      if (raw) this.progress = Object.assign(this.progress, JSON.parse(raw));
+    } catch (e) {}
     if (!this.progress.startedAt) {
       this.progress.startedAt = Date.now();
-      this.saveProgress();
+      this.save();
     }
   },
 
-  saveProgress() {
-    try {
-      localStorage.setItem('pcbquest_progress', JSON.stringify(this.progress));
-    } catch(e) {}
+  save() {
+    try { localStorage.setItem('pcbquest_audio', JSON.stringify(this.progress)); } catch (e) {}
   },
 
-  // 键盘
-  bindKeys() {
-    document.addEventListener('keydown', (e) => {
-      if (this.currentLesson && PCB_Simulator) {
-        PCB_Simulator.handleKey(e);
-      }
-      if (e.key === 'Escape') {
-        if (this.currentLesson) this.goHome();
-      }
+  /* ---------------- 视图 ---------------- */
+  show(name) {
+    ['map', 'lesson', 'lab', 'ref', 'about'].forEach(v => {
+      const el = document.getElementById('view' + v.charAt(0).toUpperCase() + v.slice(1));
+      if (el) el.classList.add('hidden');
     });
-  },
+    const target = document.getElementById('view' + name.charAt(0).toUpperCase() + name.slice(1));
+    if (target) target.classList.remove('hidden');
 
-  // ========= 视图切换 =========
-  showView(name) {
-    document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
-    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-
-    const viewMap = {
-      'map': 'viewMap',
-      'lesson': 'viewLesson',
-      'ref': 'viewRef',
-      'about': 'viewAbout'
-    };
-
-    const el = document.getElementById(viewMap[name]);
-    if (el) el.classList.remove('hidden');
-
-    const navMap = { 'map': 'map', 'ref': 'components', 'about': 'about' };
-    const navBtn = document.querySelector(`.nav-btn[data-view="${navMap[name]}"]`);
-    if (navBtn) navBtn.classList.add('active');
-
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
     window.scrollTo(0, 0);
   },
 
   goHome() {
+    this.destroySim();
+    this.destroyLab();
     this.currentLesson = null;
-    this.showView('map');
-    this.renderPhaseGroups();
+    this.currentLessonId = null;
+    this.renderMap();
+    this.show('map');
+  },
+
+  showLab() {
+    this.destroyLab();
+    this.show('lab');
+    this.lab = createLab(document.getElementById('labContainer'), {});
   },
 
   showReference() {
-    this.showView('ref');
-    this.renderReference();
-  },
-
-  showAbout() {
-    this.showView('about');
-  },
-
-  // ========= 统计 =========
-  renderStats() {
-    const totalXP = this.progress.xp;
-    const completed = this.progress.completed.length;
-    document.getElementById('statXP').textContent = totalXP;
-    document.getElementById('statLevels').textContent = `${completed}/12`;
-    document.getElementById('miniProgress').style.width = (completed / 12 * 100) + '%';
-  },
-
-  // ========= 阶段渲染 =========
-  renderPhaseGroups() {
-    const container = document.getElementById('phaseGroup');
-    container.innerHTML = '';
-
-    const phases = PCB_DATA.DATA.phases;
-    for (const phase of phases) {
-      const phaseEl = document.createElement('div');
-      phaseEl.className = 'phase';
-
-      // 计算阶段进度
-      const phaseCompleted = phase.lessons.filter(id => this.progress.completed.includes(id)).length;
-      const phaseTotal = phase.lessons.length;
-      const phaseProgress = phaseTotal > 0 ? (phaseCompleted / phaseTotal * 100) : 0;
-
-      phaseEl.innerHTML = `
-        <div class="phase-header">
-          <span class="phase-num">PHASE ${phase.id}</span>
-          <div class="phase-info">
-            <h2 class="phase-title">${phase.title}</h2>
-            <div class="phase-subtitle">${phase.subtitle}</div>
+    this.show('ref');
+    const grid = document.getElementById('refGrid');
+    grid.innerHTML = PCB_DATA.COMPONENTS.map(c => `
+      <div class="ref-card">
+        <div class="ref-head">
+          <div class="ref-icon">${c.icon}</div>
+          <div>
+            <div class="ref-name">${c.ref} · ${c.name}</div>
+            <div class="ref-sub">${c.desc}</div>
           </div>
-          <div class="phase-progress">
-            <span>${phaseCompleted}/${phaseTotal}</span>
-            <div class="phase-progress-bar">
-              <div class="phase-progress-fill" style="width: ${phaseProgress}%"></div>
+        </div>
+        <dl class="ref-body">
+          ${c.params.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}
+        </dl>
+      </div>
+    `).join('');
+  },
+
+  showAbout() { this.show('about'); },
+
+  /* ---------------- 统计 ---------------- */
+  renderStats() {
+    const done = this.progress.completed.length;
+    document.getElementById('statXP').textContent = this.progress.xp;
+    document.getElementById('statLevels').textContent = done + '/12';
+    document.getElementById('miniProgress').style.width = (done / 12 * 100) + '%';
+  },
+
+  /* ---------------- 地图 ---------------- */
+  renderMap() {
+    const host = document.getElementById('phaseGroup');
+    host.innerHTML = PCB_DATA.DATA.phases.map(ph => {
+      const done = ph.lessons.filter(id => this.progress.completed.includes(id)).length;
+      const pct = Math.round(done / ph.lessons.length * 100);
+      return `
+        <div class="phase">
+          <div class="phase-header">
+            <div class="phase-num">P${ph.id}</div>
+            <div class="phase-info">
+              <div class="phase-title">${ph.title}</div>
+              <div class="phase-subtitle">${ph.subtitle}</div>
+            </div>
+            <div class="phase-progress">
+              <span>${done}/${ph.lessons.length}</span>
+              <div class="phase-bar"><i style="width:${pct}%"></i></div>
             </div>
           </div>
-        </div>
-        <div class="lesson-cards">
-          ${phase.lessons.map(id => this.renderLessonCard(id)).join('')}
+          <div class="lesson-cards">
+            ${ph.lessons.map(id => this.cardHTML(id)).join('')}
+          </div>
         </div>
       `;
-
-      container.appendChild(phaseEl);
-    }
+    }).join('');
   },
 
-  renderLessonCard(id) {
-    const lesson = PCB_DATA.LESSONS['lesson' + id];
-    if (!lesson) return '';
-
+  cardHTML(id) {
+    const L = PCB_DATA.LESSONS['lesson' + id];
+    if (!L) return '';
     const completed = this.progress.completed.includes(id);
-    const prevDone = id === 1 || this.progress.completed.includes(id - 1);
-    const current = !completed && prevDone;
-    const locked = !prevDone;
-
-    let status = '';
-    let statusClass = '';
-    if (completed) { status = '✓'; statusClass = 'completed'; }
-    else if (current) { status = '▶'; statusClass = 'current'; }
-    else if (locked) { status = '🔒'; statusClass = 'locked'; }
-
+    const prevOk = id === 1 || this.progress.completed.includes(id - 1);
+    const locked = !prevOk;
+    const current = !completed && prevOk;
+    const cls = completed ? 'completed' : locked ? 'locked' : current ? 'current' : '';
+    const icon = completed ? '✓' : locked ? '🔒' : current ? '▶' : '○';
     return `
-      <div class="lesson-card ${statusClass}" onclick="${locked ? '' : `App.openLesson(${id})`}">
-        <span class="card-status">${status}</span>
-        <div class="card-num">LESSON ${lesson.num}</div>
-        <div class="card-title">${lesson.title}</div>
-        <div class="card-desc">${lesson.subtitle}</div>
+      <div class="lesson-card ${cls}" ${locked ? '' : `onclick="App.openLesson(${id})"`}>
+        <span class="card-status">${icon}</span>
+        <div class="card-num">LESSON ${L.num}</div>
+        <div class="card-title">${L.title}</div>
+        <div class="card-desc">${L.subtitle}</div>
         <div class="card-meta">
-          <span>${lesson.difficulty}</span>
-          <span>⏱ ${lesson.time}</span>
+          <span>${L.difficulty}</span>
+          <span>⏱ ${L.time}</span>
+          <span class="card-sound">♪ ${L.sound}</span>
         </div>
-        <div class="card-reward">🎁 完成奖励 +${lesson.reward} XP</div>
+        <div class="card-reward">完成 +${L.reward} XP</div>
       </div>
     `;
   },
 
-  // ========= 打开关卡 =========
+  /* ---------------- 关卡 ---------------- */
   openLesson(id) {
-    const lesson = PCB_DATA.LESSONS['lesson' + id];
-    if (!lesson) return;
+    const L = PCB_DATA.LESSONS['lesson' + id];
+    if (!L) return;
+    this.destroySim();
+    this.destroyLab();
 
-    this.currentLesson = lesson;
     this.currentLessonId = id;
-    this.currentQuizIndex = 0;
-    this.quizSelected = null;
-    this.quizAnswered = [];
+    this.currentLesson = L;
+    this.quizIndex = 0;
+    this.quizScore = 0;
+    this.quizDone = [];
+    this.compareBtnAdded = false;
 
-    // UI
-    document.getElementById('lessonBreadcrumb').textContent =
-      `PHASE ${lesson.phase} · LESSON ${lesson.num}`;
-    document.getElementById('lessonTitle').textContent = lesson.title;
-    document.getElementById('lessonDifficulty').textContent = lesson.difficulty;
-    document.getElementById('lessonTime').textContent = '⏱ ' + lesson.time;
+    document.getElementById('lessonBreadcrumb').textContent = `PHASE ${L.phase} · LESSON ${L.num}`;
+    document.getElementById('lessonTitle').textContent = L.title;
+    document.getElementById('lessonTime').textContent = `⏱ ${L.time} · ${L.difficulty}`;
+    document.getElementById('lessonContent').innerHTML = L.content;
 
-    // 渲染内容
-    document.getElementById('lessonContent').innerHTML = lesson.content;
+    this.updateTabs();
+    this.updateTasks();
     this.renderQuiz();
-    this.renderSimulator();
-
-    // Tab 状态
-    const learned = this.progress.learned.includes(id);
-    document.querySelectorAll('.lesson-tabs .tab').forEach(t => t.classList.remove('locked'));
-    if (!learned) {
-      document.getElementById('tabQuiz').classList.add('locked');
-      document.getElementById('tabSim').classList.add('locked');
-    }
-
     this.switchTab('learn');
-    this.showView('lesson');
+    this.show('lesson');
+  },
+
+  learned() { return this.progress.learned.includes(this.currentLessonId); },
+  quizPassed() { return this.progress.quizPassed.includes(this.currentLessonId); },
+  simPassed() { return this.progress.simPassed.includes(this.currentLessonId); },
+
+  updateTabs() {
+    const locked = !this.learned();
+    document.getElementById('tabQuiz').classList.toggle('locked', locked);
+    document.getElementById('tabSim').classList.toggle('locked', locked);
+  },
+
+  updateTasks() {
+    const host = document.getElementById('lessonTasks');
+    if (!host) return;
+    host.innerHTML = `
+      <span class="lt ${this.learned() ? 'done' : ''}">${this.learned() ? '✓' : '○'} 理论</span>
+      <span class="lt ${this.quizPassed() ? 'done' : ''}">${this.quizPassed() ? '✓' : '○'} 测验</span>
+      <span class="lt ${this.simPassed() ? 'done' : ''}">${this.simPassed() ? '✓' : '○'} 实操</span>
+    `;
   },
 
   switchTab(name) {
-    document.querySelectorAll('.lesson-tabs .tab').forEach(t => {
-      t.classList.toggle('active', t.dataset.tab === name);
-    });
+    if ((name === 'quiz' || name === 'sim') && !this.learned()) {
+      this.toast('先点「理论已掌握」解锁后面的内容', 'err');
+      return;
+    }
+    document.querySelectorAll('.lesson-tabs .tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
     document.getElementById('panel' + name.charAt(0).toUpperCase() + name.slice(1)).classList.add('active');
+
+    if (name === 'sim') this.renderSim();
   },
 
   markLearned() {
-    if (!this.currentLesson) return;
     const id = this.currentLessonId;
-
     if (!this.progress.learned.includes(id)) {
       this.progress.learned.push(id);
-      this.saveProgress();
+      this.save();
     }
-
-    // 解锁 tab
-    document.getElementById('tabQuiz').classList.remove('locked');
-    document.getElementById('tabSim').classList.remove('locked');
-
-    // 给个提示
-    this.showTerminal('理论已掌握！开始测验或实操吧。', () => {
-      this.switchTab('quiz');
-    });
+    this.updateTabs();
+    this.updateTasks();
+    this.toast('理论已掌握，去测验或实操吧', 'ok');
+    this.switchTab('quiz');
   },
 
-  // ========= 测验 =========
+  /* ---------------- 测验 ---------------- */
   renderQuiz() {
-    const quiz = this.currentLesson?.quiz || [];
-    const container = document.getElementById('quizContainer');
+    const L = this.currentLesson;
+    const host = document.getElementById('quizContainer');
+    const q = L.quiz[this.quizIndex];
 
-    if (quiz.length === 0) {
-      container.innerHTML = '<div class="quiz-result"><p>本关暂无测验题。</p></div>';
-      return;
-    }
+    if (!q) { this.renderQuizResult(); return; }
 
-    if (this.currentQuizIndex >= quiz.length) {
-      this.showQuizResult();
-      return;
-    }
-
-    const q = quiz[this.currentQuizIndex];
-    const letters = ['A', 'B', 'C', 'D'];
-
-    container.innerHTML = `
-      <div class="quiz-question">
-        <div class="quiz-q-num">QUESTION ${this.currentQuizIndex + 1} / ${quiz.length}</div>
-        <div class="quiz-q-text">${q.q}</div>
-        <div class="quiz-options">
-          ${q.options.map((opt, i) => `
-            <div class="quiz-option" onclick="App.selectQuizOption(${i})">
-              <span class="quiz-letter">${letters[i]}</span>
-              <span>${opt}</span>
-            </div>
-          `).join('')}
+    host.innerHTML = `
+      <div class="quiz-q">
+        <div class="quiz-num">QUESTION ${this.quizIndex + 1} / ${L.quiz.length}</div>
+        <div class="quiz-text">${q.q}</div>
+        <div class="quiz-opts" id="quizOpts">
+          ${q.options.map((o, i) => `
+            <button class="opt" onclick="App.pick(${i})">
+              <span class="opt-letter">${'ABCD'[i]}</span><span>${o}</span>
+            </button>`).join('')}
         </div>
-        <div class="quiz-feedback ${this.quizAnswered[this.currentQuizIndex] ? 'show' : ''} ${
-          this.quizAnswered[this.currentQuizIndex]?.correct ? 'correct' : 'wrong'
-        }" style="display: ${this.quizAnswered[this.currentQuizIndex] ? 'block' : 'none'}">
-          ${this.quizAnswered[this.currentQuizIndex]?.expl || ''}
-        </div>
+        <div class="quiz-fb" id="quizFb"></div>
       </div>
-      <div style="display: flex; justify-content: space-between;">
+      <div class="quiz-actions">
         <button class="btn btn-ghost" onclick="App.goHome()">← 返回地图</button>
-        ${this.quizAnswered[this.currentQuizIndex] ?
-          `<button class="btn btn-primary" onclick="App.nextQuiz()">
-            ${this.currentQuizIndex < quiz.length - 1 ? '下一题 →' : '查看结果'}
-          </button>` : ''}
+        <span id="quizNextBox"></span>
       </div>
     `;
   },
 
-  selectQuizOption(index) {
-    const q = this.currentLesson.quiz[this.currentQuizIndex];
-    if (!q) return;
+  pick(i) {
+    const L = this.currentLesson;
+    const q = L.quiz[this.quizIndex];
+    if (this.quizDone[this.quizIndex]) return;
 
-    // 如果已经回答过了，不能再选
-    if (this.quizAnswered[this.currentQuizIndex]) return;
+    const ok = i === q.answer;
+    this.quizDone[this.quizIndex] = true;
+    if (ok) this.quizScore++;
 
-    this.quizSelected = index;
-    const correct = index === q.answer;
-    this.quizAnswered[this.currentQuizIndex] = { correct, expl: q.expl };
-
-    // 更新 UI
-    document.querySelectorAll('.quiz-option').forEach((el, i) => {
-      el.classList.add('disabled');
-      if (i === q.answer) el.classList.add('correct');
-      else if (i === index && !correct) el.classList.add('wrong');
+    const opts = document.querySelectorAll('#quizOpts .opt');
+    opts.forEach((el, idx) => {
+      el.classList.add('dis');
+      if (idx === q.answer) el.classList.add('correct');
+      else if (idx === i) el.classList.add('wrong');
     });
 
-    // 显示反馈
-    const feedbackEl = document.querySelector('.quiz-feedback');
-    if (feedbackEl) {
-      feedbackEl.style.display = 'block';
-      feedbackEl.textContent = (correct ? '✅ 正确！' : '❌ 答错了 — ') + q.expl;
-      feedbackEl.className = 'quiz-feedback show ' + (correct ? 'correct' : 'wrong');
-    }
+    const fb = document.getElementById('quizFb');
+    fb.className = 'quiz-fb show ' + (ok ? 'ok' : 'no');
+    fb.innerHTML = (ok ? '✅ 正确 — ' : '❌ 答错了 — ') + q.expl;
 
-    // 计分
-    if (correct && !this.quizScore) this.quizScore = 0;
-    if (correct) this.quizScore++;
+    const box = document.getElementById('quizNextBox');
+    box.innerHTML = `<button class="btn btn-primary" onclick="App.nextQ()">${
+      this.quizIndex < L.quiz.length - 1 ? '下一题 →' : '查看成绩'
+    }</button>`;
   },
 
-  nextQuiz() {
-    this.currentQuizIndex++;
-    this.quizSelected = null;
-    if (this.currentQuizIndex < this.currentLesson.quiz.length) {
-      this.renderQuiz();
-    } else {
-      this.showQuizResult();
-    }
+  nextQ() {
+    this.quizIndex++;
+    if (this.quizIndex < this.currentLesson.quiz.length) this.renderQuiz();
+    else this.renderQuizResult();
   },
 
-  showQuizResult() {
-    const quiz = this.currentLesson.quiz;
-    const score = this.quizScore || 0;
-    const percent = Math.round(score / quiz.length * 100);
-    const passed = percent >= 60;
+  renderQuizResult() {
+    const L = this.currentLesson;
+    const total = L.quiz.length;
+    const pct = Math.round(this.quizScore / total * 100);
+    const pass = pct >= 75;
 
-    const container = document.getElementById('quizContainer');
-    container.innerHTML = `
+    if (pass && !this.progress.quizPassed.includes(this.currentLessonId)) {
+      this.progress.quizPassed.push(this.currentLessonId);
+      this.save();
+      this.updateTasks();
+    }
+
+    document.getElementById('quizContainer').innerHTML = `
       <div class="quiz-result">
-        <div class="quiz-score-big">${score}/${quiz.length}</div>
-        <div class="quiz-result-text">
-          你答对了 ${percent}% 的题目
-          ${passed ? ' 🎉 表现不错！' : ' 继续加油！'}
-        </div>
-        <div style="display: flex; justify-content: center; gap: 12px;">
-          <button class="btn btn-ghost" onclick="App.openLesson(${this.currentLessonId})">重做测验</button>
-          ${passed ?
-            `<button class="btn btn-primary" onclick="App.completeLesson()">
-              ✓ 完成本关
-            </button>` :
-            `<button class="btn btn-ghost" onclick="App.switchTab('learn')">回去复习理论</button>`
-          }
-        </div>
+        <div class="quiz-big">${this.quizScore}/${total}</div>
+        <p>${pct}% · ${pass ? '通过，可以去实操了 🎉' : '需要 75% 才算通过，回去再看看理论'}</p>
+        <button class="btn btn-primary" onclick="App.switchTab('${pass ? 'sim' : 'learn'}')">
+          ${pass ? '▶ 去实操' : '📖 回看理论'}
+        </button>
+        <button class="btn btn-ghost" onclick="App.retryQuiz()">↻ 重做</button>
       </div>
     `;
+    this.checkComplete();
   },
 
-  completeLesson() {
-    const id = this.currentLessonId;
-    const lesson = this.currentLesson;
-
-    if (!this.progress.completed.includes(id)) {
-      this.progress.completed.push(id);
-      this.progress.xp += lesson.reward;
-      this.saveProgress();
-      this.renderStats();
-
-      this.showModal({
-        title: `关卡完成！`,
-        desc: `${lesson.title}\n\n🎁 获得 +${lesson.reward} XP`,
-        onClose: () => this.goHome()
-      });
-    } else {
-      this.goHome();
-    }
+  retryQuiz() {
+    this.quizIndex = 0;
+    this.quizScore = 0;
+    this.quizDone = [];
+    this.renderQuiz();
   },
 
-  // ========= 模拟器 =========
-  renderSimulator() {
-    const sim = this.currentLesson?.simulator;
-    const container = document.getElementById('simContainer');
-    if (!sim) {
-      container.innerHTML = '<div class="sim-hint">本关暂无模拟练习。</div>';
-      return;
-    }
+  /* ---------------- 实操 ---------------- */
+  renderSim() {
+    const pid = this.currentLessonId;
+    if (this.simLessonId === pid && (this.sim || this.lab)) return; // 已渲染
+    this.destroySim();
+    this.destroyLab();
 
-    // 先渲染任务信息
-    container.innerHTML = `
-      <div class="sim-task">
-        <div class="sim-task-title">🛠 实操：${sim.title}</div>
-        <div class="sim-task-desc">${sim.task}</div>
-        ${sim.required ? `
-        <div class="sim-task-checks">
-          ${sim.required.map((r, i) => `
-            <div class="sim-check-item" id="check-${i}">
-              <span class="sim-check-icon">○</span>
-              <span>需要 ${r.label || r.type} × ${r.count}</span>
-            </div>
-          `).join('')}
+    const cfg = this.currentLesson.sim;
+    const host = document.getElementById('simContainer');
+    this.simLessonId = pid;
+
+    if (cfg.type === 'lab') {
+      host.innerHTML = `
+        <div class="sim-task">
+          <div class="sim-task-title">🔊 实操：${cfg.title}</div>
+          <div class="sim-task-desc">${cfg.task}</div>
         </div>
-        ` : ''}
-      </div>
-
-      <div class="sim-layout">
-        <!-- 左侧工具栏 -->
-        <div class="sim-sidebar">
-          <h4>📦 可用元件</h4>
-          <div class="comp-list" id="simCompList"></div>
-        </div>
-
-        <!-- 画布 -->
-        <div class="sim-canvas-wrap" style="height: 480px;">
-          <div class="sim-canvas-header">
-            <span>PCB 画布</span>
-            <div class="sim-tools">
-              <button class="sim-tool active" data-tool="select" title="选择/拖拽">▸</button>
-              <button class="sim-tool" data-tool="erase" title="删除">🗑</button>
-              <button class="sim-tool" data-tool="pour" title="铺地">⊞</button>
-            </div>
-          </div>
-          <div id="simCanvasArea" style="width:100%;height:100%;"></div>
-        </div>
-
-        <!-- 右侧 -->
-        <div class="sim-sidebar right">
-          <h4>💡 提示</h4>
-          <div class="sim-hint">${sim.hint || '拖拽左侧元件到画布上放置'}</div>
-          <div class="sim-actions">
-            <button class="btn btn-sm btn-ghost" onclick="App.runSimChecks()">🔍 检查</button>
-            <button class="btn btn-sm btn-ghost" onclick="App.simRun.clear()">↻ 清空画布</button>
-            <button class="btn btn-sm btn-ghost" onclick="App.simRun.loadScenario('${sim.type}')">📥 加载示例</button>
-          </div>
-          <div class="sim-object-info" id="simInfo"></div>
-        </div>
-      </div>
-    `;
-
-    // 元件列表
-    const compList = document.getElementById('simCompList');
-    if (sim.components) {
-      sim.components.forEach(type => {
-        const ct = PCB_Simulator.compTypes[type];
-        if (!ct) return;
-        const item = document.createElement('div');
-        item.className = 'comp-item';
-        item.draggable = true;
-        item.dataset.type = type;
-        item.innerHTML = `
-          <span class="comp-icon">${this.getCompIcon(type)}</span>
-          <span class="comp-name">${ct.name}</span>
-        `;
-        item.addEventListener('dragstart', (e) => {
-          e.dataTransfer.setData('compType', type);
-        });
-        item.addEventListener('dblclick', () => {
-          // 双击放到画布中心
-          if (this.simRun) {
-            this.simRun.placeComponent(type, 400, 250);
-          }
-        });
-        compList.appendChild(item);
-      });
-    }
-
-    // 初始化模拟器
-    setTimeout(() => {
-      if (window.PCB_Simulator) {
-        this.simRun = Object.create(PCB_Simulator);
-        this.simRun.init(document.getElementById('simCanvasArea'), {
-          width: 800, height: 480
-        });
-
-        // 拖放
-        const canvasEl = this.simRun.canvas;
-        canvasEl.addEventListener('dragover', (e) => e.preventDefault());
-        canvasEl.addEventListener('drop', (e) => {
-          e.preventDefault();
-          const type = e.dataTransfer.getData('compType');
-          if (type && this.simRun) {
-            const rect = canvasEl.getBoundingClientRect();
-            const x = (e.clientX - rect.left) * (canvasEl.width / rect.width);
-            const y = (e.clientY - rect.top) * (canvasEl.height / rect.height);
-            this.simRun.placeComponent(type, x, y);
-          }
-        });
-
-        // 工具切换
-        document.querySelectorAll('.sim-tool').forEach(btn => {
-          btn.addEventListener('click', () => {
-            document.querySelectorAll('.sim-tool').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-          });
-        });
-      }
-    }, 50);
-  },
-
-  getCompIcon(type) {
-    const icons = {
-      resistor: '⊨', capacitor: '⊤', ic: '▦',
-      battery: '⎓', led: '●', crystal: '◆',
-      connector: '▤', regulator: '▢', mcu: '◈', usb: '≡'
-    };
-    return icons[type] || '□';
-  },
-
-  runSimChecks() {
-    if (!this.simRun || !this.currentLesson?.simulator) return;
-    const sim = this.currentLesson.simulator;
-    const checks = sim.required || [];
-    const results = this.simRun.runChecks();
-
-    let allPass = true;
-    checks.forEach((req, i) => {
-      const have = results.components[req.type] || 0;
-      const pass = have >= req.count;
-      if (!pass) allPass = false;
-      const el = document.getElementById('check-' + i);
-      if (el) {
-        el.classList.toggle('done', pass);
-        el.querySelector('.sim-check-icon').textContent = pass ? '✓' : '○';
-        el.querySelector('span').textContent =
-          `${req.label || req.type}：需要 ${req.count}，已有 ${have}`;
-      }
-    });
-
-    // 还检查是否都在板框内
-    const outOfBounds = results.issues;
-    if (outOfBounds.length > 0) {
-      allPass = false;
-      alert('❌ 发现问题：\n' + outOfBounds.join('\n'));
-    }
-
-    if (allPass && checks.length > 0) {
-      this.showModal({
-        title: '✓ 检查通过！',
-        desc: '所有元件都已正确放置。',
-        onClose: () => {
-          if (confirm('要不要标记本关完成？')) {
-            this.completeLesson();
+        <div id="lessonLabHost"></div>
+      `;
+      this.lab = createLab(document.getElementById('lessonLabHost'), {
+        onTarget: () => {
+          if (!this.progress.simPassed.includes(pid)) {
+            this.progress.simPassed.push(pid);
+            this.save();
+            this.updateTasks();
+            this.toast('✓ 听到 440Hz 了吗？这就是标准音 A', 'ok');
+            this.checkComplete();
           }
         }
       });
-    } else if (checks.length > 0) {
-      if (confirm('检查未通过，继续调整？')) {
-        // 继续调整
+      this.sim = null;
+      return;
+    }
+
+    host.innerHTML = `
+      <div class="sim-task">
+        <div class="sim-task-title">🛠 实操：${cfg.title}</div>
+        <div class="sim-task-desc">${cfg.task}</div>
+      </div>
+      <div id="simHost"></div>
+    `;
+
+    this.sim = new PCBSim(document.getElementById('simHost'), cfg, {
+      onSuccess: () => {
+        if (!this.progress.simPassed.includes(pid)) {
+          this.progress.simPassed.push(pid);
+          this.save();
+          this.updateTasks();
+          this.toast('✓ 电路通了，听到声音了吗？', 'ok');
+          this.checkComplete();
+        } else {
+          this.toast('电路正常，声音再来一次', 'ok');
+        }
+      },
+      onFail: () => {
+        this.toast('还没连通，看右侧 DRC 提示', 'err');
       }
-    } else {
-      alert('元件统计：' + JSON.stringify(results.components));
+    });
+
+    // 对比按钮（L11）
+    if (cfg.compareSound) {
+      const actions = host.querySelector('.sim-actions');
+      const b = document.createElement('button');
+      b.className = 'btn btn-ghost btn-sm';
+      b.textContent = '🎧 对比：没滤波';
+      b.onclick = () => playSound(cfg.compareSound);
+      actions.appendChild(b);
     }
   },
 
-  // ========= 元器件手册 =========
-  renderReference() {
-    const grid = document.getElementById('refGrid');
-    grid.innerHTML = '';
-
-    PCB_DATA.COMPONENTS.forEach(comp => {
-      const card = document.createElement('div');
-      card.className = 'ref-card';
-      card.innerHTML = `
-        <div class="ref-card-header">
-          <div class="ref-card-icon">${comp.icon}</div>
-          <div>
-            <div class="ref-card-title">${comp.ref} · ${comp.name}</div>
-            <div class="ref-card-sub">${comp.desc}</div>
-          </div>
-        </div>
-        <div class="ref-card-body">
-          ${comp.params.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}
-        </div>
-      `;
-      grid.appendChild(card);
-    });
+  destroySim() {
+    if (this.sim) { try { this.sim.destroy(); } catch (e) {} this.sim = null; }
+    this.simLessonId = null;
   },
 
-  // ========= 模态框 =========
-  showModal({ title, desc, onClose }) {
-    document.getElementById('achieveTitle').textContent = title;
-    document.getElementById('achieveDesc').textContent = desc;
-    const modal = document.getElementById('modalAchieve');
-    modal.classList.remove('hidden');
-    this._modalClose = onClose;
+  destroyLab() {
+    if (this.lab) { try { this.lab.destroy(); } catch (e) {} this.lab = null; }
+  },
+
+  /* ---------------- 通关判定 ---------------- */
+  checkComplete() {
+    const id = this.currentLessonId;
+    if (!id) return;
+    if (this.progress.completed.includes(id)) return;
+
+    const all = this.learned() && this.quizPassed() && this.simPassed();
+    if (!all) return;
+
+    this.progress.completed.push(id);
+    this.progress.xp += this.currentLesson.reward;
+    this.save();
+    this.renderStats();
+    this.updateTasks();
+
+    const last = id === 12;
+    document.getElementById('achieveTitle').textContent = last ? '全部通关！' : '关卡完成！';
+    document.getElementById('achieveDesc').textContent =
+      `${this.currentLesson.title}\n+${this.currentLesson.reward} XP` +
+      (last ? '\n\n你已经具备独立画简单音频 PCB 的能力了。\n下一步：在 KiCad / 立创EDA 里画出这块板，5 元打样。' : '');
+    document.getElementById('modalAchieve').classList.remove('hidden');
   },
 
   closeModal() {
-    const modal = document.getElementById('modalAchieve');
-    modal.classList.add('hidden');
-    if (this._modalClose) this._modalClose();
-    this._modalClose = null;
+    document.getElementById('modalAchieve').classList.add('hidden');
+    if (this.progress.completed.includes(12)) this.goHome();
+    else this.goHome();
   },
 
-  showTerminal(text, callback) {
-    const overlay = document.getElementById('terminalOverlay');
-    const tEl = document.getElementById('terminalText');
-    overlay.classList.remove('hidden');
-    tEl.textContent = '';
-
-    let i = 0;
-    const timer = setInterval(() => {
-      tEl.textContent += text[i++];
-      if (i >= text.length) {
-        clearInterval(timer);
-        setTimeout(() => {
-          overlay.classList.add('hidden');
-          if (callback) callback();
-        }, 800);
-      }
-    }, 30);
-  },
-
-  // ========= 其他 =========
+  /* ---------------- 其他 ---------------- */
   resumeLevel() {
-    // 找下一个未完成的
-    const completed = this.progress.completed;
     for (let i = 1; i <= 12; i++) {
-      if (!completed.includes(i)) {
-        // 但前一关必须完成才能进
-        if (i === 1 || completed.includes(i - 1)) {
-          this.openLesson(i);
-          return;
-        }
-      }
+      if (!this.progress.completed.includes(i)) { this.openLesson(i); return; }
     }
-    // 全部完成，去第1关
-    this.openLesson(1);
+    this.toast('12 关全部完成，去画真板子吧 🎉', 'ok');
   },
 
   resetProgress() {
-    if (!confirm('确定要重置所有进度吗？此操作不可撤销。')) return;
-    this.progress = { completed: [], learned: [], quizzed: [], xp: 0, startedAt: Date.now() };
-    this.saveProgress();
+    if (!confirm('确定重置全部进度？')) return;
+    this.progress = { completed: [], learned: [], quizPassed: [], simPassed: [], xp: 0, startedAt: Date.now() };
+    this.save();
     this.renderStats();
-    this.renderPhaseGroups();
+    this.renderMap();
+    this.toast('进度已重置');
+  },
+
+  toast(msg, type) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'toast ' + (type || '');
+    el.classList.remove('hidden');
+    clearTimeout(this._toastT);
+    this._toastT = setTimeout(() => el.classList.add('hidden'), 2600);
+  },
+
+  /* ---------------- Hero 波形 ---------------- */
+  heroWave() {
+    const cv = document.getElementById('heroScope');
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    let t = 0;
+    const draw = () => {
+      requestAnimationFrame(draw);
+      const w = cv.width, h = cv.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(255,204,0,.55)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 2) {
+        const y = h / 2
+          + Math.sin((x / 46) + t) * 16 * Math.sin(x / 260)
+          + Math.sin((x / 17) + t * 1.7) * 5;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(0,229,255,.3)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 2) {
+        const y = h / 2 + Math.sin((x / 29) - t * 0.8) * 10;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      t += 0.045;
+    };
+    draw();
   }
 };
 
-// 启动
+/* ==========================================================
+   音效实验室
+   ========================================================== */
+function createLab(host, opts = {}) {
+  host.innerHTML = `
+    <div class="lab-shell">
+      <div class="lab-card">
+        <h3>实时波形 · OSCILLOSCOPE</h3>
+        <canvas class="lab-scope" id="labScope" width="960" height="420"></canvas>
+        <div class="drc-empty" style="margin-top:10px;line-height:1.7">
+          耳机/音箱调小一点声。这就是示波器上看到的"声音" —— 频率决定横向疏密，振幅决定纵向高度，波形形状决定音色。
+        </div>
+      </div>
+      <div class="lab-card">
+        <h3>信号发生器</h3>
+
+        <div class="ctrl">
+          <label>波形 <b id="labWaveName">正弦 sine</b></label>
+          <div class="wave-row">
+            <button class="wave-btn active" data-wave="sine">正弦</button>
+            <button class="wave-btn" data-wave="square">方波</button>
+            <button class="wave-btn" data-wave="sawtooth">锯齿</button>
+            <button class="wave-btn" data-wave="triangle">三角</button>
+          </div>
+        </div>
+
+        <div class="ctrl">
+          <label>频率 <b id="labFreqTxt">440 Hz</b></label>
+          <input type="range" id="labFreq" min="0" max="1000" value="612">
+          <div class="freq-grid">
+            <div class="freq-chip" data-f="100">100Hz</div>
+            <div class="freq-chip" data-f="440">440Hz ♪A</div>
+            <div class="freq-chip" data-f="1000">1kHz</div>
+            <div class="freq-chip" data-f="4000">4kHz</div>
+          </div>
+        </div>
+
+        <div class="ctrl">
+          <label>音量 <b id="labVolTxt">16%</b></label>
+          <input type="range" id="labVol" min="0" max="100" value="16">
+        </div>
+
+        <div class="lab-actions">
+          <button class="btn btn-primary" id="labPlay">▶ 播放</button>
+          <button class="btn btn-ghost" id="labStop">■ 停止</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const scope = host.querySelector('#labScope');
+  AudioEngine.registerScope(scope);
+
+  const st = { freq: 440, wave: 'sine', vol: 0.056, playing: false, osc: null, gain: null };
+  const freqSlider = host.querySelector('#labFreq');
+  const volSlider = host.querySelector('#labVol');
+  const freqTxt = host.querySelector('#labFreqTxt');
+  const volTxt = host.querySelector('#labVolTxt');
+  const waveName = host.querySelector('#labWaveName');
+  const playBtn = host.querySelector('#labPlay');
+
+  const sliderToFreq = v => Math.round(20 * Math.pow(1000, v / 1000));
+  const freqToSlider = f => Math.round(1000 * Math.log(f / 20) / Math.log(1000));
+  freqSlider.value = freqToSlider(440);
+
+  const waveNames = { sine: '正弦 sine', square: '方波 square', sawtooth: '锯齿 saw', triangle: '三角 triangle' };
+
+  function applyFreq(f) {
+    st.freq = f;
+    freqTxt.textContent = f + ' Hz';
+    if (st.osc) st.osc.frequency.setTargetAtTime(f, AudioEngine.ctx.currentTime, 0.02);
+    if (f >= 435 && f <= 445 && st.playing && opts.onTarget) opts.onTarget();
+  }
+
+  function ensureOsc() {
+    const c = AudioEngine.ensure();
+    if (!c) return null;
+    if (!st.osc) {
+      st.osc = c.createOscillator();
+      st.gain = c.createGain();
+      st.osc.type = st.wave;
+      st.osc.frequency.value = st.freq;
+      st.gain.gain.value = 0;
+      st.osc.connect(st.gain);
+      st.gain.connect(AudioEngine.master);
+      st.osc.start();
+    }
+    return c;
+  }
+
+  function play() {
+    const c = ensureOsc();
+    if (!c) return;
+    st.playing = true;
+    st.gain.gain.setTargetAtTime(st.vol, c.currentTime, 0.03);
+    playBtn.textContent = '⏸ 暂停';
+    playBtn.classList.remove('btn-primary');
+    playBtn.classList.add('btn-hot');
+    if (st.freq >= 435 && st.freq <= 445 && opts.onTarget) opts.onTarget();
+  }
+
+  function stop() {
+    st.playing = false;
+    if (st.gain && AudioEngine.ctx) {
+      st.gain.gain.setTargetAtTime(0, AudioEngine.ctx.currentTime, 0.03);
+    }
+    playBtn.textContent = '▶ 播放';
+    playBtn.classList.add('btn-primary');
+    playBtn.classList.remove('btn-hot');
+  }
+
+  playBtn.onclick = () => (st.playing ? stop() : play());
+  host.querySelector('#labStop').onclick = stop;
+
+  host.querySelectorAll('.wave-btn').forEach(b => {
+    b.onclick = () => {
+      st.wave = b.dataset.wave;
+      waveName.textContent = waveNames[st.wave];
+      host.querySelectorAll('.wave-btn').forEach(x => x.classList.toggle('active', x === b));
+      if (st.osc) st.osc.type = st.wave;
+    };
+  });
+
+  freqSlider.oninput = () => applyFreq(sliderToFreq(+freqSlider.value));
+
+  volSlider.oninput = () => {
+    st.vol = +volSlider.value / 100 * 0.35;
+    volTxt.textContent = volSlider.value + '%';
+    if (st.gain && AudioEngine.ctx) st.gain.gain.setTargetAtTime(st.vol, AudioEngine.ctx.currentTime, 0.05);
+  };
+
+  host.querySelectorAll('.freq-chip').forEach(chip => {
+    chip.onclick = () => {
+      const f = +chip.dataset.f;
+      freqSlider.value = freqToSlider(f);
+      applyFreq(f);
+    };
+  });
+
+  applyFreq(sliderToFreq(+freqSlider.value));
+
+  return {
+    destroy() {
+      stop();
+      setTimeout(() => {
+        try { if (st.osc) st.osc.stop(); } catch (e) {}
+        st.osc = null; st.gain = null;
+      }, 120);
+      const i = AudioEngine.scopes.indexOf(scope);
+      if (i >= 0) AudioEngine.scopes.splice(i, 1);
+    },
+    state: st
+  };
+}
+
 document.addEventListener('DOMContentLoaded', () => App.init());

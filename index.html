@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PCBQuest · PCB开发闯关训练营</title>
+<title>PCBQuest Audio · 音频硬件PCB闯关</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
@@ -11,67 +11,53 @@
 </head>
 <body>
 
-<!-- 背景网格装饰 -->
 <div class="grid-bg"></div>
 <div class="scan-lines"></div>
 
-<!-- 顶部状态栏 -->
-<header class="topbar" id="topbar">
+<header class="topbar">
   <div class="logo" onclick="App.goHome()">
     <span class="logo-icon">◈</span>
-    <span class="logo-text">PCB<span class="accent">Quest</span></span>
+    <span class="logo-text">PCB<span class="accent">Quest</span><span class="logo-tag">AUDIO</span></span>
   </div>
   <nav class="nav">
-    <button class="nav-btn active" data-view="map" onclick="App.goHome()">
-      <span class="nav-icon">▣</span> 关卡地图
-    </button>
-    <button class="nav-btn" data-view="components" onclick="App.showReference()">
-      <span class="nav-icon">◉</span> 元器件手册
-    </button>
-    <button class="nav-btn" data-view="about" onclick="App.showAbout()">
-      <span class="nav-icon">?</span> 关于
-    </button>
+    <button class="nav-btn active" data-view="map" onclick="App.goHome()"><span class="nav-icon">▣</span> 关卡地图</button>
+    <button class="nav-btn" data-view="lab" onclick="App.showLab()"><span class="nav-icon">♪</span> 音效实验室</button>
+    <button class="nav-btn" data-view="ref" onclick="App.showReference()"><span class="nav-icon">◉</span> 元件手册</button>
+    <button class="nav-btn" data-view="about" onclick="App.showAbout()"><span class="nav-icon">?</span> 关于</button>
   </nav>
   <div class="user-stats">
     <div class="stat">
       <span class="stat-label">进度</span>
-      <div class="progress-mini">
-        <div class="progress-fill" id="miniProgress"></div>
-      </div>
+      <div class="progress-mini"><div class="progress-fill" id="miniProgress"></div></div>
     </div>
-    <div class="stat">
-      <span class="stat-label">关卡</span>
-      <span class="stat-val" id="statLevels">0/12</span>
-    </div>
-    <div class="stat">
-      <span class="stat-label">XP</span>
-      <span class="stat-val" id="statXP">0</span>
-    </div>
+    <div class="stat"><span class="stat-label">关卡</span><span class="stat-val" id="statLevels">0/12</span></div>
+    <div class="stat"><span class="stat-label">XP</span><span class="stat-val" id="statXP">0</span></div>
   </div>
 </header>
 
 <main id="app">
-  <!-- ============ 地图视图 ============ -->
-  <section class="view view-map" id="viewMap">
-    <div class="hero">
-      <div class="hero-tag">// 8周 · 从零到独立画板</div>
-      <h1 class="hero-title">欢迎来到<br><span class="glitch" data-text="PCB 训练营">PCB 训练营</span></h1>
-      <p class="hero-sub">软件交给AI，原理图交给AI —— 你只需要掌握<br><span class="key">画PCB</span>和<span class="key">必要的电子知识</span></p>
-      <div class="hero-cta">
-        <button class="btn btn-primary btn-lg" onclick="App.resumeLevel()">
-          <span class="btn-icon">▶</span> 继续学习
-        </button>
-        <button class="btn btn-ghost btn-lg" onclick="App.resetProgress()">
-          ↻ 重置进度
-        </button>
-      </div>
-    </div>
 
+  <!-- ================= 地图 ================= -->
+  <section class="view" id="viewMap">
+    <div class="hero">
+      <div class="hero-tag">// 8 周 · 音频硬件 · 边画边响</div>
+      <h1 class="hero-title">画一块<br><span class="glitch" data-text="会发声的板子">会发声的板子</span></h1>
+      <p class="hero-sub">
+        原理图和软件交给 AI —— 你只练 <span class="key">画 PCB</span> 和 <span class="key">电子直觉</span>。<br>
+        12 关全部围绕 <span class="key">音频电路</span>：蜂鸣器、功放、耳机座、I2S、触摸发声板。
+      </p>
+      <div class="hero-cta">
+        <button class="btn btn-primary btn-lg" onclick="App.resumeLevel()"><span class="btn-icon">▶</span> 继续闯关</button>
+        <button class="btn btn-ghost btn-lg" onclick="App.showLab()">♪ 先玩音效</button>
+        <button class="btn btn-ghost btn-lg" onclick="App.resetProgress()">↻ 重置</button>
+      </div>
+      <div class="hero-wave"><canvas id="heroScope" width="640" height="90"></canvas></div>
+    </div>
     <div class="phase-group" id="phaseGroup"></div>
   </section>
 
-  <!-- ============ 学习视图 ============ -->
-  <section class="view view-lesson hidden" id="viewLesson">
+  <!-- ================= 关卡 ================= -->
+  <section class="view hidden" id="viewLesson">
     <div class="lesson-header">
       <button class="btn-back" onclick="App.goHome()">← 返回地图</button>
       <div class="lesson-title-wrap">
@@ -79,89 +65,89 @@
         <h2 class="lesson-title" id="lessonTitle"></h2>
       </div>
       <div class="lesson-meta">
-        <span class="difficulty" id="lessonDifficulty">★★</span>
-        <span class="lesson-time" id="lessonTime">⏱ 25min</span>
+        <div class="lesson-tasks" id="lessonTasks"></div>
+        <span class="lesson-time" id="lessonTime"></span>
       </div>
     </div>
 
-    <div class="lesson-body">
-      <!-- 标签切换 -->
-      <div class="lesson-tabs">
-        <button class="tab active" data-tab="learn">📖 理论学习</button>
-        <button class="tab" data-tab="quiz" id="tabQuiz">✍️ 小测验</button>
-        <button class="tab" data-tab="sim" id="tabSim">🛠 实操模拟器</button>
-      </div>
+    <div class="lesson-tabs">
+      <button class="tab active" data-tab="learn" onclick="App.switchTab('learn')">📖 理论</button>
+      <button class="tab" data-tab="quiz" id="tabQuiz" onclick="App.switchTab('quiz')">✍️ 测验</button>
+      <button class="tab" data-tab="sim" id="tabSim" onclick="App.switchTab('sim')">🔊 实操</button>
+    </div>
 
-      <!-- 理论 -->
-      <div class="tab-panel active" id="panelLearn">
-        <article class="lesson-content" id="lessonContent"></article>
-        <div class="lesson-footer">
-          <button class="btn btn-primary" onclick="App.markLearned()">
-            ✓ 已掌握，解锁测验
-          </button>
-        </div>
-      </div>
-
-      <!-- 测验 -->
-      <div class="tab-panel" id="panelQuiz">
-        <div id="quizContainer"></div>
-      </div>
-
-      <!-- 模拟器 -->
-      <div class="tab-panel" id="panelSim">
-        <div id="simContainer"></div>
+    <div class="tab-panel active" id="panelLearn">
+      <article class="lesson-content" id="lessonContent"></article>
+      <div class="lesson-footer">
+        <button class="btn btn-primary" onclick="App.markLearned()">✓ 理论已掌握</button>
       </div>
     </div>
+
+    <div class="tab-panel" id="panelQuiz"><div id="quizContainer"></div></div>
+
+    <div class="tab-panel" id="panelSim"><div id="simContainer"></div></div>
   </section>
 
-  <!-- ============ 元器件手册视图 ============ -->
-  <section class="view view-ref hidden" id="viewRef">
+  <!-- ================= 音效实验室 ================= -->
+  <section class="view hidden" id="viewLab">
     <div class="ref-header">
       <button class="btn-back" onclick="App.goHome()">← 返回地图</button>
-      <h2 class="ref-title">元器件速查手册</h2>
+      <h2 class="ref-title">♪ 音效实验室</h2>
+    </div>
+    <div id="labContainer"></div>
+  </section>
+
+  <!-- ================= 元件手册 ================= -->
+  <section class="view hidden" id="viewRef">
+    <div class="ref-header">
+      <button class="btn-back" onclick="App.goHome()">← 返回地图</button>
+      <h2 class="ref-title">音频元件速查手册</h2>
     </div>
     <div class="ref-grid" id="refGrid"></div>
   </section>
 
-  <!-- ============ 关于视图 ============ -->
-  <section class="view view-about hidden" id="viewAbout">
+  <!-- ================= 关于 ================= -->
+  <section class="view hidden" id="viewAbout">
     <div class="about-card">
-      <h2>关于 PCBQuest</h2>
-      <p>这是一个为想快速入门嵌入式PCB开发的工程师设计的闯关学习平台。</p>
-      <h3>核心理念</h3>
-      <p>原理图设计可以交给AI软件（如KiCad + AI插件、Altium Copilot），但PCB布局布线的手感和电子直觉必须自己掌握。</p>
-      <h3>学习节奏（建议）</h3>
+      <h2>关于 PCBQuest Audio</h2>
+      <p>一个专为「想自己画音频硬件板」的人设计的闯关训练器。原理图设计可以交给 AI，但 PCB 布局布线的手感、地线噪声的直觉，必须自己练。</p>
+      <h3>为什么选音频当练手项目</h3>
       <ul>
-        <li>📅 第1-2周：完成 Phase 1（电路基础 + 元器件）</li>
-        <li>📅 第3-4周：完成 Phase 2（PCB结构 + 走线基础）</li>
-        <li>📅 第5-6周：完成 Phase 3（布局布线实战）</li>
-        <li>📅 第7-8周：完成 Phase 4（DFM + 综合项目）</li>
+        <li>🎯 <b>反馈即时</b>：接对了立刻有声，错了就是没声/杂音，比点灯更直观</li>
+        <li>🎯 <b>难度可控</b>：蜂鸣器 → 功放 → 耳放 → 触摸发声板，台阶清晰</li>
+        <li>🎯 <b>知识点密集</b>：电源、地、耦合、滤波、功率走线、I2S 全覆盖</li>
+        <li>🎯 <b>打样便宜</b>：2 层板 5 元起，实物拿到手就能响</li>
+      </ul>
+      <h3>8 周节奏</h3>
+      <ul>
+        <li>第 1-2 周 · 声音与电：波形、音频元件、电源与去耦</li>
+        <li>第 3-4 周 · PCB 结构：层叠/过孔、线宽电流、焊盘封装</li>
+        <li>第 5-6 周 · 音频布局：分区、星形接地、I2S 时钟</li>
+        <li>第 7-8 周 · 出板：DRC/DFM、哼声与 EMC、触摸发声板综合</li>
       </ul>
       <h3>配套工具</h3>
-      <p>推荐同步安装 <a href="https://www.kicad.org/" target="_blank">KiCad</a>（免费开源）进行真实项目练习。</p>
+      <p>推荐同步装 <a href="https://www.kicad.org/" target="_blank">KiCad</a> 或 <a href="https://lceda.cn/" target="_blank">立创EDA</a>，把每关的电路在真软件里画一遍。</p>
       <button class="btn btn-primary" onclick="App.goHome()">← 返回地图</button>
     </div>
   </section>
 </main>
 
-<!-- 成就弹窗 -->
+<!-- 完成弹窗 -->
 <div class="modal hidden" id="modalAchieve">
-  <div class="modal-bg"></div>
-  <div class="modal-body achieve-modal">
+  <div class="modal-bg" onclick="App.closeModal()"></div>
+  <div class="modal-body">
     <div class="achieve-icon">🏆</div>
     <h3 class="achieve-title" id="achieveTitle">关卡完成！</h3>
-    <p class="achieve-desc" id="achieveDesc">你获得了 +50 XP</p>
+    <p class="achieve-desc" id="achieveDesc"></p>
     <button class="btn btn-primary" onclick="App.closeModal()">继续</button>
   </div>
 </div>
 
-<!-- 终端输出效果 -->
-<div class="terminal-overlay hidden" id="terminalOverlay">
-  <div class="terminal-text" id="terminalText"></div>
-</div>
+<div class="toast hidden" id="toast"></div>
 
+<script src="audio.js"></script>
+<script src="sim.js"></script>
 <script src="data.js"></script>
-<script src="simulator.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
