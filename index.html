@@ -1,318 +1,167 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Omini Music · 极音无界</title>
-    <link rel="stylesheet" href="styles.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PCBQuest · PCB开发闯关训练营</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <!-- ==================== 顶部导航栏 ==================== -->
-    <header id="top-header">
-        <nav class="nav-container">
-            <a href="#" class="logo">Omini Music</a>
-            <ul class="nav-links">
-                <!-- 产品下拉菜单（苹果风格大幅面） -->
-                <li class="nav-dropdown">
-                    <a href="#products" class="dropdown-toggle" data-i18n="nav.product">产品</a>
-                    <div class="dropdown-menu">
-                        <!-- 左侧系列列表 -->
-                        <div class="dropdown-left">
-                            <ul class="category-list">
-                                <li class="category-item active" data-category="drums">
-                                    <span data-i18n="nav.drums">电子鼓</span>
-                                </li>
-                                <li class="category-item" data-category="piano">
-                                    <span data-i18n="nav.piano">钢琴</span>
-                                </li>
-                                <li class="category-item" data-category="guitar">
-                                    <span data-i18n="nav.guitar">吉他</span>
-                                </li>
-                                <li class="category-item" data-category="wind">
-                                    <span data-i18n="nav.wind">配件</span>
-                                </li>
-                            </ul>
-                        </div>
-                        <!-- 右侧产品详情 -->
-                        <div class="dropdown-right">
-                            <!-- 电子鼓产品 -->
-                            <div class="product-panel" id="panel-drums">
-                                <h3 data-i18n="nav.series">系列</h3>
-                                <div class="product-items">
-                                    <a href="#drum-1" class="product-item">
-                                        <img src="images/drum-omd-10.jpg" alt="OMD-10">
-                                        <span class="product-name">OMD-10</span>
-                                    </a>
-                                    <a href="#drum-2" class="product-item">
-                                        <img src="images/drum-omd-30.jpg" alt="OMD-30">
-                                        <span class="product-name">OMD-30</span>
-                                    </a>
-                                    <a href="#drum-3" class="product-item">
-                                        <img src="images/drum-omd-200.jpg" alt="OMD-200">
-                                        <span class="product-name">OMD-200</span>
-                                    </a>
-                                    <a href="#drum-4" class="product-item">
-                                        <img src="images/drum-omd-300.jpg" alt="OMD-300">
-                                        <span class="product-name">OMD-300</span>
-                                    </a>
-                                </div>
-                            </div>
-                            <!-- 钢琴产品 -->
-                            <div class="product-panel" id="panel-piano" style="display: none;">
-                                <h3 data-i18n="nav.series">系列</h3>
-                                <div class="product-items coming-soon-panel">
-                                    <div class="coming-soon-text" data-i18n="coming.soon">敬请期待</div>
-                                </div>
-                            </div>
-                            <!-- 吉他产品 -->
-                            <div class="product-panel" id="panel-guitar" style="display: none;">
-                                <h3 data-i18n="nav.series">系列</h3>
-                                <div class="product-items coming-soon-panel">
-                                    <div class="coming-soon-text" data-i18n="coming.soon">敬请期待</div>
-                                </div>
-                            </div>
-                            <!-- 电吹管产品 -->
-                            <div class="product-panel" id="panel-wind" style="display: none;">
-                                <h3 data-i18n="nav.series">系列</h3>
-                                <div class="product-items coming-soon-panel">
-                                    <div class="coming-soon-text" data-i18n="coming.soon">敬请期待</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </li>
-                <li><a href="#learn" data-i18n="nav.learn">学习</a></li>
-                <li><a href="#apps" data-i18n="nav.apps">应用</a></li>
-                <li><a href="#support" data-i18n="nav.support">支持</a></li>
-            </ul>
-            <div class="nav-actions">
-                <!-- 语言选择器 -->
-                <div class="language-selector">
-                    <button class="lang-toggle">简体中文</button>
-                    <ul class="lang-menu">
-                        <li><a href="#" data-lang="zh-CN">简体中文</a></li>
-                        <li><a href="#" data-lang="zh-TW">繁体中文</a></li>
-                        <li><a href="#" data-lang="en">English</a></li>
-                        <li><a href="#" data-lang="de">Deutsch</a></li>
-                        <li><a href="#" data-lang="fr">Français</a></li>
-                        <li><a href="#" data-lang="ja">日本語</a></li>
-                        <li><a href="#" data-lang="ko">한국어</a></li>
-                    </ul>
-                </div>
-            </div>
-        </nav>
-    </header>
 
-    <!-- ==================== 全屏Hero区域 ==================== -->
-    <section class="hero-section">
-        <div class="hero-overlay"></div>
-        <div class="hero-content">
-            <h1 class="hero-title" data-i18n="hero.title">极音无界</h1>
-            <p class="hero-subtitle" data-i18n="hero.subtitle">用音乐表达自我</p>
-            <div class="hero-buttons">
-                <a href="#products" class="btn-primary" data-i18n="hero.explore">探索产品</a>
-                <a href="#learn" class="btn-secondary" data-i18n="hero.learn">开始学习</a>
-            </div>
-        </div>
-        <div class="hero-bg">
-            <img src="images/hero-bg.jpg" alt="Music Instruments">
-        </div>
-    </section>
+<!-- 背景网格装饰 -->
+<div class="grid-bg"></div>
+<div class="scan-lines"></div>
 
-    <!-- ==================== 产品展示区 ==================== -->
-    <section id="products" class="products-section">
-        <!-- 产品卡片1：横向全幅 -->
-        <div class="product-full-width">
-            <div class="product-image-container">
-                <img src="images/product-hush-x-pro.jpg" alt="HUSH X PRO 吉他">
-            </div>
-            <div class="product-text-overlay">
-                <h2>HUSH™ X PRO</h2>
-                <p data-i18n="product.hushxpro">随时随地 多效演绎</p>
-                <a href="#" class="product-action" data-i18n="action.learnmore">了解更多 →</a>
-            </div>
-        </div>
+<!-- 顶部状态栏 -->
+<header class="topbar" id="topbar">
+  <div class="logo" onclick="App.goHome()">
+    <span class="logo-icon">◈</span>
+    <span class="logo-text">PCB<span class="accent">Quest</span></span>
+  </div>
+  <nav class="nav">
+    <button class="nav-btn active" data-view="map" onclick="App.goHome()">
+      <span class="nav-icon">▣</span> 关卡地图
+    </button>
+    <button class="nav-btn" data-view="components" onclick="App.showReference()">
+      <span class="nav-icon">◉</span> 元器件手册
+    </button>
+    <button class="nav-btn" data-view="about" onclick="App.showAbout()">
+      <span class="nav-icon">?</span> 关于
+    </button>
+  </nav>
+  <div class="user-stats">
+    <div class="stat">
+      <span class="stat-label">进度</span>
+      <div class="progress-mini">
+        <div class="progress-fill" id="miniProgress"></div>
+      </div>
+    </div>
+    <div class="stat">
+      <span class="stat-label">关卡</span>
+      <span class="stat-val" id="statLevels">0/12</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">XP</span>
+      <span class="stat-val" id="statXP">0</span>
+    </div>
+  </div>
+</header>
 
-        <!-- 产品卡片2：左右分栏 -->
-        <div class="product-split">
-            <div class="split-image">
-                <img src="images/product-oura-s100.jpg" alt="OURA S100 电钢琴">
-            </div>
-            <div class="split-content">
-                <h2>OURA S100</h2>
-                <p data-i18n="product.ouras100">重塑美好造诣</p>
-                <span class="price">¥3,999</span>
-                <a href="#" class="btn-primary" data-i18n="action.buy">立即购买</a>
-            </div>
-        </div>
+<main id="app">
+  <!-- ============ 地图视图 ============ -->
+  <section class="view view-map" id="viewMap">
+    <div class="hero">
+      <div class="hero-tag">// 8周 · 从零到独立画板</div>
+      <h1 class="hero-title">欢迎来到<br><span class="glitch" data-text="PCB 训练营">PCB 训练营</span></h1>
+      <p class="hero-sub">软件交给AI，原理图交给AI —— 你只需要掌握<br><span class="key">画PCB</span>和<span class="key">必要的电子知识</span></p>
+      <div class="hero-cta">
+        <button class="btn btn-primary btn-lg" onclick="App.resumeLevel()">
+          <span class="btn-icon">▶</span> 继续学习
+        </button>
+        <button class="btn btn-ghost btn-lg" onclick="App.resetProgress()">
+          ↻ 重置进度
+        </button>
+      </div>
+    </div>
 
-        <!-- 产品卡片3：横向全幅 -->
-        <div class="product-full-width dark">
-            <div class="product-image-container">
-                <img src="images/product-yellow-fall-ii.jpg" alt="Yellow Fall II 效果器">
-            </div>
-            <div class="product-text-overlay">
-                <h2>Yellow Fall II</h2>
-                <p>3种延迟模式 X 3种混响模式</p>
-                <a href="#" class="product-action" data-i18n="action.learnmore">了解更多 →</a>
-            </div>
-        </div>
+    <div class="phase-group" id="phaseGroup"></div>
+  </section>
 
-        <!-- 产品卡片4：左右分栏（反向） -->
-        <div class="product-split reverse">
-            <div class="split-image">
-                <img src="images/product-hush-c.jpg" alt="HUSH C 吉他">
-            </div>
-            <div class="split-content">
-                <h2>HUSH™ C</h2>
-                <p data-i18n="product.hushc">听见你的 内心共鸣</p>
-                <span class="price">¥2,999</span>
-                <a href="#" class="btn-primary" data-i18n="action.buy">立即购买</a>
-            </div>
-        </div>
-    </section>
+  <!-- ============ 学习视图 ============ -->
+  <section class="view view-lesson hidden" id="viewLesson">
+    <div class="lesson-header">
+      <button class="btn-back" onclick="App.goHome()">← 返回地图</button>
+      <div class="lesson-title-wrap">
+        <div class="lesson-breadcrumb" id="lessonBreadcrumb"></div>
+        <h2 class="lesson-title" id="lessonTitle"></h2>
+      </div>
+      <div class="lesson-meta">
+        <span class="difficulty" id="lessonDifficulty">★★</span>
+        <span class="lesson-time" id="lessonTime">⏱ 25min</span>
+      </div>
+    </div>
 
-    <!-- ==================== 产品分类网格 ==================== -->
-    <section class="category-section">
-        <h2 class="section-title" data-i18n="section.products">产品系列</h2>
-        <div class="carousel-container">
-            <div class="carousel-track" id="carouselTrack">
-                <div class="carousel-item-wrapper">
-                    <a href="#" class="category-item">
-                        <img src="images/category-drum.jpg" alt="电子鼓" class="category-image">
-                        <span>电子鼓</span>
-                    </a>
-                </div>
-                <div class="carousel-item-wrapper">
-                    <a href="#" class="category-item">
-                        <img src="images/category-piano.jpg" alt="钢琴" class="category-image">
-                        <span>钢琴</span>
-                    </a>
-                </div>
-                <div class="carousel-item-wrapper">
-                    <a href="#" class="category-item">
-                        <img src="images/category-guitar.jpg" alt="吉他" class="category-image">
-                        <span>吉他</span>
-                    </a>
-                </div>
-                <div class="carousel-item-wrapper">
-                    <a href="#" class="category-item">
-                        <img src="images/category-wind.jpg" alt="配件" class="category-image">
-                        <span>配件</span>
-                    </a>
-                </div>
-                <div class="carousel-item-wrapper">
-                    <a href="#" class="category-item">
-                        <img src="images/category-drum.jpg" alt="电子鼓" class="category-image">
-                        <span>电子鼓</span>
-                    </a>
-                </div>
-                <div class="carousel-item-wrapper">
-                    <a href="#" class="category-item">
-                        <img src="images/category-piano.jpg" alt="钢琴" class="category-image">
-                        <span>钢琴</span>
-                    </a>
-                </div>
-                <div class="carousel-item-wrapper">
-                    <a href="#" class="category-item">
-                        <img src="images/category-guitar.jpg" alt="吉他" class="category-image">
-                        <span>吉他</span>
-                    </a>
-                </div>
-                <div class="carousel-item-wrapper">
-                    <a href="#" class="category-item">
-                        <img src="images/category-wind.jpg" alt="配件" class="category-image">
-                        <span>配件</span>
-                    </a>
-                </div>
-            </div>
-        </div>
-    </section>
+    <div class="lesson-body">
+      <!-- 标签切换 -->
+      <div class="lesson-tabs">
+        <button class="tab active" data-tab="learn">📖 理论学习</button>
+        <button class="tab" data-tab="quiz" id="tabQuiz">✍️ 小测验</button>
+        <button class="tab" data-tab="sim" id="tabSim">🛠 实操模拟器</button>
+      </div>
 
-    <!-- ==================== 学习资源区 ==================== -->
-    <section id="learn" class="learn-section">
-        <div class="learn-banner">
-            <div class="banner-content">
-                <h2 data-i18n="learn.title">免费视频课程</h2>
-                <p data-i18n="learn.subtitle">与伯克利音乐学院教授合作</p>
-                <a href="#" class="btn-primary" data-i18n="learn.start">开始学习</a>
-            </div>
-            <div class="banner-image">
-                <img src="images/learn-banner.jpg" alt="Music Education">
-            </div>
+      <!-- 理论 -->
+      <div class="tab-panel active" id="panelLearn">
+        <article class="lesson-content" id="lessonContent"></article>
+        <div class="lesson-footer">
+          <button class="btn btn-primary" onclick="App.markLearned()">
+            ✓ 已掌握，解锁测验
+          </button>
         </div>
-    </section>
+      </div>
 
-    <!-- ==================== 应用下载区 ==================== -->
-    <section id="apps" class="apps-section">
-        <h2 class="section-title" data-i18n="apps.title">下载我们的应用</h2>
-        <div class="apps-grid">
-            <div class="app-card">
-                <div class="app-icon">🎵</div>
-                <h3>Omini Play</h3>
-                <p data-i18n="apps.play">轻松快速学习</p>
-                <a href="#" class="app-link" data-i18n="action.download">下载</a>
-            </div>
-            <div class="app-card">
-                <div class="app-icon">🎶</div>
-                <h3>Omini Music</h3>
-                <p data-i18n="apps.music">创造美好时刻</p>
-                <a href="#" class="app-link" data-i18n="action.download">下载</a>
-            </div>
-            <div class="app-card">
-                <div class="app-icon">🔗</div>
-                <h3>Omini Connect</h3>
-                <p data-i18n="apps.connect">定制您自己的音乐</p>
-                <a href="#" class="app-link" data-i18n="action.download">下载</a>
-            </div>
-        </div>
-    </section>
+      <!-- 测验 -->
+      <div class="tab-panel" id="panelQuiz">
+        <div id="quizContainer"></div>
+      </div>
 
-    <!-- ==================== 页脚 ==================== -->
-    <footer id="support" class="footer">
-        <div class="footer-content">
-            <div class="footer-links">
-                <h4 data-i18n="footer.products">产品</h4>
-                <ul>
-                    <li><a href="#" data-i18n="footer.guitar">吉他&贝斯</a></li>
-                    <li><a href="#" data-i18n="footer.piano">键盘&钢琴</a></li>
-                    <li><a href="#" data-i18n="footer.audio">音频&制作</a></li>
-                    <li><a href="#" data-i18n="footer.synth">合成器&音序器</a></li>
-                </ul>
-            </div>
-            <div class="footer-links">
-                <h4 data-i18n="footer.support">支持</h4>
-                <ul>
-                    <li><a href="#" data-i18n="footer.faq">常见问题</a></li>
-                    <li><a href="#" data-i18n="footer.contact">联系我们</a></li>
-                    <li><a href="#" data-i18n="footer.warranty">保修服务</a></li>
-                    <li><a href="#" data-i18n="footer.download">下载中心</a></li>
-                </ul>
-            </div>
-            <div class="footer-links">
-                <h4 data-i18n="footer.about">关于</h4>
-                <ul>
-                    <li><a href="#" data-i18n="footer.company">公司简介</a></li>
-                    <li><a href="#" data-i18n="footer.news">新闻动态</a></li>
-                    <li><a href="#" data-i18n="footer.partners">合作伙伴</a></li>
-                    <li><a href="#" data-i18n="footer.careers">加入我们</a></li>
-                </ul>
-            </div>
-            <div class="footer-links">
-                <h4 data-i18n="footer.follow">关注我们</h4>
-                <div class="social-icons">
-                    <a href="#" data-i18n="footer.wechat">微信</a>
-                    <a href="#" data-i18n="footer.weibo">微博</a>
-                    <a href="#" data-i18n="footer.bilibili">B站</a>
-                    <a href="#" data-i18n="footer.douyin">抖音</a>
-                </div>
-            </div>
-        </div>
-        <div class="footer-bottom">
-            <p data-i18n="footer.copyright">© 2024 Omini Music. All rights reserved.</p>
-        </div>
-    </footer>
+      <!-- 模拟器 -->
+      <div class="tab-panel" id="panelSim">
+        <div id="simContainer"></div>
+      </div>
+    </div>
+  </section>
 
-    <script src="script.js"></script>
+  <!-- ============ 元器件手册视图 ============ -->
+  <section class="view view-ref hidden" id="viewRef">
+    <div class="ref-header">
+      <button class="btn-back" onclick="App.goHome()">← 返回地图</button>
+      <h2 class="ref-title">元器件速查手册</h2>
+    </div>
+    <div class="ref-grid" id="refGrid"></div>
+  </section>
+
+  <!-- ============ 关于视图 ============ -->
+  <section class="view view-about hidden" id="viewAbout">
+    <div class="about-card">
+      <h2>关于 PCBQuest</h2>
+      <p>这是一个为想快速入门嵌入式PCB开发的工程师设计的闯关学习平台。</p>
+      <h3>核心理念</h3>
+      <p>原理图设计可以交给AI软件（如KiCad + AI插件、Altium Copilot），但PCB布局布线的手感和电子直觉必须自己掌握。</p>
+      <h3>学习节奏（建议）</h3>
+      <ul>
+        <li>📅 第1-2周：完成 Phase 1（电路基础 + 元器件）</li>
+        <li>📅 第3-4周：完成 Phase 2（PCB结构 + 走线基础）</li>
+        <li>📅 第5-6周：完成 Phase 3（布局布线实战）</li>
+        <li>📅 第7-8周：完成 Phase 4（DFM + 综合项目）</li>
+      </ul>
+      <h3>配套工具</h3>
+      <p>推荐同步安装 <a href="https://www.kicad.org/" target="_blank">KiCad</a>（免费开源）进行真实项目练习。</p>
+      <button class="btn btn-primary" onclick="App.goHome()">← 返回地图</button>
+    </div>
+  </section>
+</main>
+
+<!-- 成就弹窗 -->
+<div class="modal hidden" id="modalAchieve">
+  <div class="modal-bg"></div>
+  <div class="modal-body achieve-modal">
+    <div class="achieve-icon">🏆</div>
+    <h3 class="achieve-title" id="achieveTitle">关卡完成！</h3>
+    <p class="achieve-desc" id="achieveDesc">你获得了 +50 XP</p>
+    <button class="btn btn-primary" onclick="App.closeModal()">继续</button>
+  </div>
+</div>
+
+<!-- 终端输出效果 -->
+<div class="terminal-overlay hidden" id="terminalOverlay">
+  <div class="terminal-text" id="terminalText"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="simulator.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
