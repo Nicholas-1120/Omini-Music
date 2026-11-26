@@ -383,11 +383,15 @@ class PCBSim {
               <i></i> 电源 0.5mm
             </button>
           </div>
+          <h4>引导</h4>
+          <div class="width-row">
+            <button class="width-btn active" id="coachToggle">💡 显示下一步</button>
+          </div>
           <h4>怎么玩</h4>
           <div class="drc-empty" style="line-height:1.7">
             1. 「连线」模式下点一下焊盘<br>
             2. 再点另一个焊盘 → 生成铜线<br>
-            3. 重复直到提示全部连通<br>
+            3. 跟着底部蓝色提示走<br>
             4. 点「⚡ 通电测试」听声音
           </div>
         </div>
@@ -395,7 +399,9 @@ class PCBSim {
         <div class="canvas-box">
           <canvas id="simCanvas"></canvas>
           <div class="canvas-badge">PCB · 2 LAYER · 1.6mm · FR-4</div>
-          <div class="canvas-hint" id="simHint"></div>
+          <button class="canvas-help" id="simHelp" title="本关任务与提示">?</button>
+          <div class="coach" id="coachBar"><span class="coach-dot"></span><span id="coachText"></span></div>
+          <div class="sim-overlay" id="simOverlay"></div>
         </div>
 
         <div class="sim-panel right">
@@ -424,7 +430,12 @@ class PCBSim {
 
     this.drcBox = this.host.querySelector('#drcBox');
     this.hintBox = this.host.querySelector('#simHint');
-    if (this.cfg.hint) this.hintBox.textContent = this.cfg.hint;
+    this.coachBar = this.host.querySelector('#coachBar');
+    this.coachText = this.host.querySelector('#coachText');
+    this.overlay = this.host.querySelector('#simOverlay');
+    this.coachOn = true;
+    this.testCount = 0;
+    if (this.cfg.hint && this.hintBox) this.hintBox.textContent = this.cfg.hint;
 
     AudioEngine.registerScope(this.host.querySelector('#scopeCanvas'));
     this.scopeCanvas = this.host.querySelector('#scopeCanvas');
@@ -461,6 +472,18 @@ class PCBSim {
     });
 
     this.host.querySelector('#btnTest').addEventListener('click', () => this.test());
+
+    const helpBtn = this.host.querySelector('#simHelp');
+    if (helpBtn) helpBtn.addEventListener('click', () => this.showHelp());
+
+    const coachBtn = this.host.querySelector('#coachToggle');
+    if (coachBtn) coachBtn.addEventListener('click', () => {
+      this.coachOn = !this.coachOn;
+      coachBtn.classList.toggle('active', this.coachOn);
+      coachBtn.textContent = this.coachOn ? '💡 显示下一步' : '💡 已关闭';
+      this.render();
+    });
+
     this.host.querySelector('#btnClear').addEventListener('click', () => {
       this.traces = (this.cfg.preset || []).map(([a, b, w]) => ({ a, b, width: w || 'signal', preset: true }));
       this.selected = null;
@@ -472,7 +495,7 @@ class PCBSim {
   }
 
   destroy() {
-    if (this._pulseT) { clearInterval(this._pulseT); this._pulseT = null; }
+    if (this._animT) { clearInterval(this._animT); this._animT = null; }
     if (this.scopeCanvas) {
       const i = AudioEngine.scopes.indexOf(this.scopeCanvas);
       if (i >= 0) AudioEngine.scopes.splice(i, 1);
@@ -654,8 +677,8 @@ class PCBSim {
 
   /* ---------- 渲染 ---------- */
   render() {
-    if (!this.passed && this._pulseT) { clearInterval(this._pulseT); this._pulseT = null; }
     const ctx = this.ctx2d;
+    this.updateCoach();
     ctx.clearRect(0, 0, this.W, this.H);
     ctx.fillStyle = '#08160f';
     ctx.fillRect(0, 0, this.W, this.H);
@@ -791,6 +814,121 @@ class PCBSim {
       }
       ctx.restore();
     }
+
+    // 引导：高亮下一步要点的焊盘
+    if (this.coachOn && this.targetKeys && this.targetKeys.length) {
+      const t = Date.now() / 350;
+      const r = 13 + Math.sin(t) * 3;
+      for (const k of this.targetKeys) {
+        const pos = this.keyPos(k);
+        if (!pos) continue;
+        ctx.beginPath(); ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(0,229,255,.9)'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.beginPath(); ctx.arc(pos.x, pos.y, r + 7, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(0,229,255,.25)'; ctx.lineWidth = 1; ctx.stroke();
+      }
+    }
+
+    this.updateCoach();
+    this.syncAnim();
+  }
+
+  /* ---------- 引导 ---------- */
+  nextNet() {
+    if (!this.cfg.nets) return null;
+    const g = this.graph(null);
+    for (const n of this.cfg.nets) if (!this.connected(g, n.a, n.b)) return n;
+    return null;
+  }
+
+  updateCoach() {
+    if (!this.coachBar) return;
+    if (!this.coachOn) { this.coachBar.style.display = 'none'; this.targetKeys = []; return; }
+    this.coachBar.style.display = 'flex';
+
+    if (this.cfg.type === 'layout') {
+      this.targetKeys = [];
+      const bad = this.parts.find(p => {
+        if (!p.zone) return false;
+        const z = this.zones.find(zz => zz.id === p.zone);
+        if (!z) return false;
+        return !(p.x > z.x && p.x < z.x + z.w && p.y > z.y && p.y < z.y + z.h);
+      });
+      if (!bad) { this.coachText.innerHTML = '都放好了！点 <b>⚡ 通电测试</b>'; return; }
+      const def = PARTS[bad.type] || {};
+      const z = this.zones.find(zz => zz.id === bad.zone);
+      this.coachText.innerHTML = `用「✋ 移动」把 <b>${def.label || bad.id}</b> 拖进 <b>${z.label}</b>`;
+      return;
+    }
+
+    // 如果已经选中了某个必需网络的焊盘，提示另一端
+    if (this.selected) {
+      const n = (this.cfg.nets || []).find(x => x.a === this.selected.key || x.b === this.selected.key);
+      if (n) {
+        const other = n.a === this.selected.key ? n.b : n.a;
+        this.targetKeys = [other];
+        this.coachText.innerHTML = `很好！接着点 <b>${other}</b>`;
+        return;
+      }
+    }
+
+    const next = this.nextNet();
+    if (!next) {
+      this.targetKeys = [];
+      this.coachText.innerHTML = '全部连通！点 <b>⚡ 通电测试</b> 听声音';
+      return;
+    }
+    this.targetKeys = [next.a, next.b];
+    this.coachText.innerHTML = `点 <b>${next.a}</b> → 再点 <b>${next.b}</b>`;
+  }
+
+  syncAnim() {
+    const need = (this.coachOn && this.targetKeys && this.targetKeys.length) ||
+                 (this.passed && this.cfg.triggerPart);
+    if (need && !this._animT) {
+      this._animT = setInterval(() => this.render(), 110);
+    } else if (!need && this._animT) {
+      clearInterval(this._animT);
+      this._animT = null;
+    }
+  }
+
+  /* ---------- 浮层 ---------- */
+  hideOverlay() {
+    if (this.overlay) this.overlay.classList.remove('show');
+  }
+
+  showHelp() {
+    if (!this.overlay) return;
+    this.overlay.innerHTML = `
+      <div class="so-card">
+        <div class="so-icon">💡</div>
+        <div class="so-title">本关任务</div>
+        <div class="so-sub">${this.cfg.task || '按提示连线'}</div>
+        <div class="so-sub" style="color:var(--signal)">${this.cfg.hint || ''}</div>
+        <button class="btn btn-primary" id="soClose">知道了</button>
+      </div>`;
+    this.overlay.classList.add('show');
+    this.overlay.querySelector('#soClose').onclick = () => this.hideOverlay();
+  }
+
+  showSuccess(stars) {
+    if (!this.overlay) return;
+    const s = stars || 3;
+    this.overlay.innerHTML = `
+      <div class="so-card">
+        <div class="so-icon">🔊</div>
+        <div class="so-title">电路通了！</div>
+        <div class="so-sub">${
+          this.cfg.type === 'layout'
+            ? '元件都放对位置了，这块板的布局就站得住。'
+            : '仔细听 —— 这就是你连出来的电路发出的声音。'
+        }${this.cfg.triggerPart ? '<br>再点一下触摸焊盘，它还会响。' : ''}</div>
+        <div class="so-stars">${'★'.repeat(s)}${'☆'.repeat(3 - s)}</div>
+        <button class="btn btn-primary" id="soClose">Got it!</button>
+      </div>`;
+    this.overlay.classList.add('show');
+    this.overlay.querySelector('#soClose').onclick = () => this.hideOverlay();
   }
 
   /* ---------- 校验 ---------- */
@@ -815,6 +953,7 @@ class PCBSim {
 
   test() {
     let items = [];
+    this.testCount = (this.testCount || 0) + 1;
 
     if (this.cfg.type === 'layout') {
       let ok = true;
@@ -876,12 +1015,10 @@ class PCBSim {
   }
 
   success() {
-    const sound = this.cfg.sound || 'beep';
-    playSound(sound);
-    if (this.cfg.triggerPart && !this._pulseT) {
-      this._pulseT = setInterval(() => this.render(), 90);
-    }
-    if (this.opts.onSuccess) this.opts.onSuccess();
+    const stars = this.testCount <= 1 ? 3 : this.testCount <= 3 ? 2 : 1;
+    playSound(this.cfg.sound || 'beep');
+    this.showSuccess(stars);
+    if (this.opts.onSuccess) this.opts.onSuccess(stars);
   }
 
   renderDrc(items) {

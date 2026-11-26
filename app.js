@@ -3,7 +3,7 @@
    ========================================================== */
 
 const App = {
-  progress: { completed: [], learned: [], quizPassed: [], simPassed: [], xp: 0, startedAt: 0 },
+  progress: { completed: [], learned: [], quizPassed: [], simPassed: [], stars: {}, xp: 0, startedAt: 0 },
   currentLessonId: null,
   currentLesson: null,
   quizIndex: 0,
@@ -20,6 +20,15 @@ const App = {
     this.renderMap();
     this.show('map');
     this.heroWave();
+    if (!this.progress.seenWelcome) {
+      document.getElementById('welcome').classList.remove('hidden');
+    }
+  },
+
+  startFromWelcome() {
+    document.getElementById('welcome').classList.add('hidden');
+    this.progress.seenWelcome = true;
+    this.save();
   },
 
   load() {
@@ -130,6 +139,10 @@ const App = {
     const current = !completed && prevOk;
     const cls = completed ? 'completed' : locked ? 'locked' : current ? 'current' : '';
     const icon = completed ? '✓' : locked ? '🔒' : current ? '▶' : '○';
+    const st = (this.progress.stars || {})[id] || 0;
+    const starsHTML = completed
+      ? `<div class="card-stars">${'★'.repeat(st)}${'<span class="off">' + '☆'.repeat(3 - st) + '</span>'}</div>`
+      : '';
     return `
       <div class="lesson-card ${cls}" ${locked ? '' : `onclick="App.openLesson(${id})"`}>
         <span class="card-status">${icon}</span>
@@ -141,6 +154,7 @@ const App = {
           <span>⏱ ${L.time}</span>
           <span class="card-sound">♪ ${L.sound}</span>
         </div>
+        ${starsHTML}
         <div class="card-reward">完成 +${L.reward} XP</div>
       </div>
     `;
@@ -160,16 +174,92 @@ const App = {
     this.quizDone = [];
     this.compareBtnAdded = false;
 
-    document.getElementById('lessonBreadcrumb').textContent = `PHASE ${L.phase} · LESSON ${L.num}`;
+    const bc = document.getElementById('lessonBreadcrumb');
+    bc.innerHTML = `第 ${L.phase} 章 · 第 ${L.id} 关
+      <span class="level-dots">${[1,2,3,4,5,6,7,8,9,10,11,12].map(n =>
+        `<i class="${this.progress.completed.includes(n) ? 'done' : n === L.id ? 'cur' : ''}"></i>`).join('')}</span>`;
     document.getElementById('lessonTitle').textContent = L.title;
     document.getElementById('lessonTime').textContent = `⏱ ${L.time} · ${L.difficulty}`;
-    document.getElementById('lessonContent').innerHTML = L.content;
+
+    this.steps = this.buildSteps(L.content);
+    this.stepIndex = 0;
+    this.flatMode = false;
+    this.renderStep();
 
     this.updateTabs();
     this.updateTasks();
     this.renderQuiz();
     this.switchTab('learn');
     this.show('lesson');
+  },
+
+  /* ---------------- 分步教学 ---------------- */
+  buildSteps(html) {
+    const chunks = html.split(/(?=<h3>)/).map(s => s.trim()).filter(Boolean);
+    return chunks.map(c => {
+      const m = c.match(/<h3>([\s\S]*?)<\/h3>/);
+      const title = m ? m[1].replace(/<[^>]+>/g, '').trim() : '本节导读';
+      const body = m ? c.replace(m[0], '') : c;
+      return { title, body };
+    });
+  },
+
+  renderStep() {
+    const host = document.getElementById('lessonContent');
+    const L = this.currentLesson;
+
+    if (this.flatMode) {
+      host.innerHTML = `
+        <div class="step-bar">
+          <span class="step-idx">全文模式</span>
+          <div class="step-dots"></div>
+          <button class="link-btn" onclick="App.toggleFlat()">🪜 分步看</button>
+        </div>
+        <div class="lesson-content">${L.content}</div>
+        <div class="step-nav">
+          <button class="btn btn-ghost" onclick="App.goHome()">← 回地图</button>
+          <button class="btn btn-primary" onclick="App.markLearned()">✓ 我明白了</button>
+        </div>`;
+      return;
+    }
+
+    const steps = this.steps;
+    const i = this.stepIndex;
+    const s = steps[i];
+    const last = i === steps.length - 1;
+
+    host.innerHTML = `
+      <div class="step-bar">
+        <span class="step-idx">STEP ${i + 1} / ${steps.length}</span>
+        <div class="step-dots">${steps.map((_, k) =>
+          `<i class="${k < i ? 'done' : k === i ? 'cur' : ''}"></i>`).join('')}</div>
+        <button class="link-btn" onclick="App.toggleFlat()">📄 看全文</button>
+      </div>
+      <h3 class="step-title">${s.title}</h3>
+      <div class="step-body lesson-content">${s.body}</div>
+      <div class="step-nav">
+        <button class="btn btn-ghost" ${i === 0 ? 'disabled' : ''} onclick="App.stepPrev()">← 上一步</button>
+        <button class="btn btn-primary" onclick="App.stepNext()">${last ? '✓ 明白了' : '下一步 →'}</button>
+      </div>`;
+  },
+
+  stepNext() {
+    if (this.stepIndex >= this.steps.length - 1) { this.markLearned(); return; }
+    this.stepIndex++;
+    this.renderStep();
+    document.getElementById('lessonContent').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+
+  stepPrev() {
+    if (this.stepIndex <= 0) return;
+    this.stepIndex--;
+    this.renderStep();
+    document.getElementById('lessonContent').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+
+  toggleFlat() {
+    this.flatMode = !this.flatMode;
+    this.renderStep();
   },
 
   learned() { return this.progress.learned.includes(this.currentLessonId); },
@@ -330,6 +420,8 @@ const App = {
         onTarget: () => {
           if (!this.progress.simPassed.includes(pid)) {
             this.progress.simPassed.push(pid);
+            this.progress.stars = this.progress.stars || {};
+            this.progress.stars[pid] = Math.max(this.progress.stars[pid] || 0, 3);
             this.save();
             this.updateTasks();
             this.toast('✓ 听到 440Hz 了吗？这就是标准音 A', 'ok');
@@ -350,16 +442,15 @@ const App = {
     `;
 
     this.sim = new PCBSim(document.getElementById('simHost'), cfg, {
-      onSuccess: () => {
+      onSuccess: (stars) => {
+        this.progress.stars = this.progress.stars || {};
+        this.progress.stars[pid] = Math.max(this.progress.stars[pid] || 0, stars || 3);
         if (!this.progress.simPassed.includes(pid)) {
           this.progress.simPassed.push(pid);
-          this.save();
           this.updateTasks();
-          this.toast('✓ 电路通了，听到声音了吗？', 'ok');
-          this.checkComplete();
-        } else {
-          this.toast('电路正常，声音再来一次', 'ok');
         }
+        this.save();
+        this.checkComplete();
       },
       onFail: () => {
         this.toast('还没连通，看右侧 DRC 提示', 'err');
@@ -402,17 +493,39 @@ const App = {
     this.updateTasks();
 
     const last = id === 12;
+    const stars = (this.progress.stars || {})[id] || 3;
+
     document.getElementById('achieveTitle').textContent = last ? '全部通关！' : '关卡完成！';
     document.getElementById('achieveDesc').textContent =
-      `${this.currentLesson.title}\n+${this.currentLesson.reward} XP` +
+      `${this.currentLesson.title}\n${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}   +${this.currentLesson.reward} XP` +
       (last ? '\n\n你已经具备独立画简单音频 PCB 的能力了。\n下一步：在 KiCad / 立创EDA 里画出这块板，5 元打样。' : '');
+
+    const nextBtn = document.getElementById('modalNext');
+    if (id < 12) {
+      this._nextId = id + 1;
+      nextBtn.style.display = 'inline-flex';
+      nextBtn.textContent = `下一关：${PCB_DATA.LESSONS['lesson' + (id + 1)].title} →`;
+    } else {
+      this._nextId = null;
+      nextBtn.style.display = 'none';
+    }
+
     document.getElementById('modalAchieve').classList.remove('hidden');
   },
 
   closeModal() {
     document.getElementById('modalAchieve').classList.add('hidden');
-    if (this.progress.completed.includes(12)) this.goHome();
-    else this.goHome();
+  },
+
+  closeModalAndHome() {
+    this.closeModal();
+    this.goHome();
+  },
+
+  nextLesson() {
+    const n = this._nextId;
+    this.closeModal();
+    if (n) this.openLesson(n);
   },
 
   /* ---------------- 其他 ---------------- */
@@ -425,7 +538,7 @@ const App = {
 
   resetProgress() {
     if (!confirm('确定重置全部进度？')) return;
-    this.progress = { completed: [], learned: [], quizPassed: [], simPassed: [], xp: 0, startedAt: Date.now() };
+    this.progress = { completed: [], learned: [], quizPassed: [], simPassed: [], stars: {}, xp: 0, startedAt: Date.now(), seenWelcome: true };
     this.save();
     this.renderStats();
     this.renderMap();

@@ -335,6 +335,70 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
   .sim-actions{grid-column:1/-1;flex-direction:row}
   .lab-shell{grid-template-columns:1fr}
 }
+/* ==========================================================
+   分步教学 / 引导 / 星级（对齐"边玩边学"节奏）
+   ========================================================== */
+
+/* ---- 分步卡片 ---- */
+#lessonContent{scroll-margin-top:80px}
+.step-bar{display:flex;align-items:center;gap:16px;padding:0 0 16px;margin-bottom:18px;border-bottom:1px dashed var(--bd)}
+.step-idx{font-family:var(--disp);font-size:12px;color:var(--copper);letter-spacing:2px;white-space:nowrap}
+.step-dots{display:flex;gap:6px;flex:1}
+.step-dots i{width:9px;height:9px;border-radius:50%;background:var(--bg-hover);border:1px solid var(--bd);transition:.2s}
+.step-dots i.done{background:var(--ok);border-color:var(--ok)}
+.step-dots i.cur{background:var(--copper);border-color:var(--copper);box-shadow:0 0 10px rgba(255,204,0,.7);transform:scale(1.15)}
+.link-btn{background:none;border:none;color:var(--tx-3);font-family:var(--mono);font-size:11px;cursor:pointer;white-space:nowrap}
+.link-btn:hover{color:var(--copper)}
+.step-title{font-family:var(--disp);font-size:19px;color:var(--copper);letter-spacing:1px;margin-bottom:16px;line-height:1.4}
+.step-body{min-height:170px;animation:fadeIn .28s ease-out}
+.step-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:28px;padding-top:18px;border-top:1px solid var(--bd)}
+
+/* ---- 关卡内 12 点 ---- */
+.level-dots{display:flex;gap:4px;margin-top:7px}
+.level-dots i{width:15px;height:3px;border-radius:2px;background:var(--bg-hover);transition:.2s}
+.level-dots i.done{background:var(--ok)}
+.level-dots i.cur{background:var(--copper);box-shadow:0 0 6px var(--copper)}
+
+/* ---- 引导条 ---- */
+.coach{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:6;
+  display:flex;align-items:center;gap:9px;padding:8px 16px;max-width:93%;
+  background:rgba(6,20,14,.93);border:1px solid var(--signal);border-radius:20px;
+  font-size:12px;color:var(--signal);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  box-shadow:0 4px 18px rgba(0,0,0,.5)}
+.coach b{color:var(--copper)}
+.coach-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:var(--signal);animation:blink 1.1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+.canvas-help{position:absolute;right:10px;top:8px;z-index:7;width:24px;height:24px;border-radius:50%;
+  background:var(--bg-card);border:1px solid var(--bd-2);color:var(--tx-2);font-family:var(--disp);
+  font-size:12px;cursor:pointer;transition:.2s;line-height:1}
+.canvas-help:hover{border-color:var(--copper);color:var(--copper)}
+
+/* ---- 成功 / 帮助浮层 ---- */
+.sim-overlay{position:absolute;inset:0;z-index:20;display:none;align-items:center;justify-content:center;
+  background:rgba(4,12,9,.8);backdrop-filter:blur(4px)}
+.sim-overlay.show{display:flex}
+.so-card{text-align:center;padding:26px 32px;max-width:88%;background:var(--bg-panel);
+  border:1px solid var(--copper);border-radius:8px;animation:modalIn .26s ease-out;
+  box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.so-icon{font-size:42px;margin-bottom:6px;animation:pop .6s ease-out}
+.so-title{font-family:var(--disp);font-size:19px;color:var(--copper);letter-spacing:1px;margin-bottom:8px}
+.so-sub{font-size:12.5px;color:var(--tx-2);line-height:1.7;margin-bottom:12px}
+.so-stars{font-size:26px;color:var(--copper);letter-spacing:6px;margin-bottom:16px;text-shadow:0 0 14px rgba(255,204,0,.5)}
+
+/* ---- 星级 ---- */
+.card-stars{margin-top:7px;font-size:13px;letter-spacing:3px;color:var(--copper)}
+.card-stars .off{color:var(--tx-3)}
+
+/* ---- 通关弹窗按钮组 ---- */
+.modal-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* ---- 首次引导 ---- */
+.welcome-list{display:flex;flex-direction:column;gap:12px;margin:18px 0 24px;text-align:left}
+.welcome-list>div{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--tx-2);line-height:1.6}
+.welcome-list b{font-family:var(--disp);font-size:14px;color:var(--copper);flex:0 0 auto}
+.welcome-list em{color:var(--signal);font-style:normal}
+
 @media (max-width:860px){
   .topbar{flex-wrap:wrap;gap:10px;padding:10px 14px}
   .user-stats{display:none}
@@ -347,4 +411,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
   .sim-shell{grid-template-columns:1fr}
   .lesson-header{flex-wrap:wrap}
   .lesson-meta{align-items:flex-start}
+  .step-bar{flex-wrap:wrap;gap:8px}
+  .step-title{font-size:17px}
+  .step-nav{flex-direction:column-reverse}
+  .step-nav .btn{width:100%}
+  .coach{font-size:11px;padding:7px 12px}
 }

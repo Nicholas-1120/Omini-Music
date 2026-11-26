@@ -77,10 +77,7 @@
     </div>
 
     <div class="tab-panel active" id="panelLearn">
-      <article class="lesson-content" id="lessonContent"></article>
-      <div class="lesson-footer">
-        <button class="btn btn-primary" onclick="App.markLearned()">✓ 理论已掌握</button>
-      </div>
+      <div id="lessonContent"></div>
     </div>
 
     <div class="tab-panel" id="panelQuiz"><div id="quizContainer"></div></div>
@@ -139,7 +136,25 @@
     <div class="achieve-icon">🏆</div>
     <h3 class="achieve-title" id="achieveTitle">关卡完成！</h3>
     <p class="achieve-desc" id="achieveDesc"></p>
-    <button class="btn btn-primary" onclick="App.closeModal()">继续</button>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="App.closeModalAndHome()">回地图</button>
+      <button class="btn btn-primary" id="modalNext" onclick="App.nextLesson()">下一关 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- 首次进入引导 -->
+<div class="modal hidden" id="welcome">
+  <div class="modal-bg"></div>
+  <div class="modal-body">
+    <div class="achieve-icon">🎧</div>
+    <h3 class="achieve-title">3 步就能开始</h3>
+    <div class="welcome-list">
+      <div><b>①</b><span><em>分步图解</em> —— 每节 4~6 步，不用啃长文</span></div>
+      <div><b>②</b><span><em>4 道小测</em> —— 75% 通过才解锁实操</span></div>
+      <div><b>③</b><span><em>连线出声</em> —— 点焊盘 → 点焊盘，接对真的会响</span></div>
+    </div>
+    <button class="btn btn-primary" onclick="App.startFromWelcome()">Got it! 开始</button>
   </div>
 </div>
 
