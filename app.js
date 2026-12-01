@@ -9,6 +9,8 @@ const App = {
   quizIndex: 0,
   quizScore: 0,
   quizDone: [],
+  quizSet: [],
+  quizPoolSize: 0,
   sim: null,
   lab: null,
   compareBtnAdded: false,
@@ -169,9 +171,7 @@ const App = {
 
     this.currentLessonId = id;
     this.currentLesson = L;
-    this.quizIndex = 0;
-    this.quizScore = 0;
-    this.quizDone = [];
+    this.startQuiz();
     this.compareBtnAdded = false;
 
     const bc = document.getElementById('lessonBreadcrumb');
@@ -306,17 +306,90 @@ const App = {
     this.switchTab('quiz');
   },
 
-  /* ---------------- 测验 ---------------- */
+  /* ---------------- 测验（随机出题） ---------------- */
+  buildQuizSet(L) {
+    const pool = [];
+    const shuffle = a => {
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+
+    // 静态题库：每道题一个独立模板
+    (L.quiz || []).forEach((q, i) => {
+      pool.push({ t: 's' + i, q: q.q, options: q.options.slice(), answer: q.answer, expl: q.expl });
+    });
+
+    // 参数化生成器：每个生成 4 个随机变体，同模板每轮最多抽 1 题
+    (L.gen || []).forEach(name => {
+      const fn = window.QUIZ_GEN && window.QUIZ_GEN[name];
+      if (!fn) return;
+      for (let k = 0; k < 4; k++) {
+        let item = null;
+        try { item = fn(); } catch (e) { item = null; }
+        if (item && item.options && item.options.length === 4) {
+          pool.push({ t: 'g:' + name, q: item.q, options: item.options, answer: item.answer, expl: item.expl });
+        }
+      }
+    });
+
+    const groups = {};
+    pool.forEach(it => { (groups[it.t] = groups[it.t] || []).push(it); });
+    const temps = shuffle(Object.keys(groups));
+
+    const picked = [];
+    const used = new Set();
+    for (const t of temps) {
+      if (picked.length >= 4) break;
+      const arr = shuffle(groups[t]);
+      const hit = arr.find(x => !used.has(x.q));
+      if (!hit) continue;
+      used.add(hit.q);
+      picked.push(hit);
+    }
+    if (picked.length < 4) {
+      const rest = shuffle(pool.filter(p => !used.has(p.q)));
+      while (picked.length < 4 && rest.length) {
+        const it = rest.pop();
+        used.add(it.q);
+        picked.push(it);
+      }
+    }
+
+    this.quizPoolSize = pool.length;
+    this.quizTemplateCount = temps.length;
+    return shuffle(picked).map(p => ({ q: p.q, options: p.options, answer: p.answer, expl: p.expl }));
+  },
+
+  startQuiz() {
+    this.quizSet = this.buildQuizSet(this.currentLesson);
+    this.quizIndex = 0;
+    this.quizScore = 0;
+    this.quizDone = [];
+  },
+
+  rerollQuiz() {
+    this.startQuiz();
+    this.renderQuiz();
+    this.toast('已换一组新题，数字全部重算', 'ok');
+  },
+
   renderQuiz() {
-    const L = this.currentLesson;
+    const qs = this.quizSet || [];
     const host = document.getElementById('quizContainer');
-    const q = L.quiz[this.quizIndex];
+    const q = qs[this.quizIndex];
 
     if (!q) { this.renderQuizResult(); return; }
 
     host.innerHTML = `
+      <div class="quiz-meta">
+        <span>本轮 ${qs.length} 题 · 题库 ${this.quizPoolSize} 道（数值每次重算）</span>
+        <button class="link-btn" onclick="App.rerollQuiz()">🔄 换一组</button>
+      </div>
       <div class="quiz-q">
-        <div class="quiz-num">QUESTION ${this.quizIndex + 1} / ${L.quiz.length}</div>
+        <div class="quiz-num">QUESTION ${this.quizIndex + 1} / ${qs.length}</div>
         <div class="quiz-text">${q.q}</div>
         <div class="quiz-opts" id="quizOpts">
           ${q.options.map((o, i) => `
@@ -334,9 +407,9 @@ const App = {
   },
 
   pick(i) {
-    const L = this.currentLesson;
-    const q = L.quiz[this.quizIndex];
-    if (this.quizDone[this.quizIndex]) return;
+    const qs = this.quizSet || [];
+    const q = qs[this.quizIndex];
+    if (!q || this.quizDone[this.quizIndex]) return;
 
     const ok = i === q.answer;
     this.quizDone[this.quizIndex] = true;
@@ -355,19 +428,18 @@ const App = {
 
     const box = document.getElementById('quizNextBox');
     box.innerHTML = `<button class="btn btn-primary" onclick="App.nextQ()">${
-      this.quizIndex < L.quiz.length - 1 ? '下一题 →' : '查看成绩'
+      this.quizIndex < qs.length - 1 ? '下一题 →' : '查看成绩'
     }</button>`;
   },
 
   nextQ() {
     this.quizIndex++;
-    if (this.quizIndex < this.currentLesson.quiz.length) this.renderQuiz();
+    if (this.quizIndex < (this.quizSet || []).length) this.renderQuiz();
     else this.renderQuizResult();
   },
 
   renderQuizResult() {
-    const L = this.currentLesson;
-    const total = L.quiz.length;
+    const total = (this.quizSet || []).length;
     const pct = Math.round(this.quizScore / total * 100);
     const pass = pct >= 75;
 
@@ -380,20 +452,20 @@ const App = {
     document.getElementById('quizContainer').innerHTML = `
       <div class="quiz-result">
         <div class="quiz-big">${this.quizScore}/${total}</div>
-        <p>${pct}% · ${pass ? '通过，可以去实操了 🎉' : '需要 75% 才算通过，回去再看看理论'}</p>
-        <button class="btn btn-primary" onclick="App.switchTab('${pass ? 'sim' : 'learn'}')">
-          ${pass ? '▶ 去实操' : '📖 回看理论'}
-        </button>
-        <button class="btn btn-ghost" onclick="App.retryQuiz()">↻ 重做</button>
+        <p>${pct}% · ${pass ? '通过，可以去实操了 🎉' : '需要 75% 才算通过，换个角度再想想'}</p>
+        <div class="quiz-btns">
+          <button class="btn btn-primary" onclick="App.switchTab('${pass ? 'sim' : 'learn'}')">
+            ${pass ? '▶ 去实操' : '📖 回看理论'}
+          </button>
+          <button class="btn btn-ghost" onclick="App.retryQuiz()">🔁 再来一组新题</button>
+        </div>
       </div>
     `;
     this.checkComplete();
   },
 
   retryQuiz() {
-    this.quizIndex = 0;
-    this.quizScore = 0;
-    this.quizDone = [];
+    this.startQuiz();
     this.renderQuiz();
   },
 

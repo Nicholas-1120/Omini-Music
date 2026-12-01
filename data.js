@@ -1192,4 +1192,25 @@ C 太小 → 频率高，刺耳</code></pre>
 
 };
 
+/* ============ 每关绑定的题目生成器（随机出题） ============ */
+const GEN_MAP = {
+  1:  ['wavePeriod', 'db', 'nyquist', 'ohm'],
+  2:  ['ledR', 'capCode', 'resCode', 'speakerPower'],
+  3:  ['ripple', 'decoupleCount', 'ledR', 'ohm'],
+  4:  ['viaSize', 'capCode', 'resCode'],
+  5:  ['traceWidth', 'speakerPower', 'ohm'],
+  6:  ['potPin', 'trsPin', 'resCode', 'capCode'],
+  7:  ['zoneAssign', 'decoupleCount', 'traceWidth'],
+  8:  ['groundIssue', 'ripple', 'spacing'],
+  9:  ['i2sBclk', 'viaSize', 'db'],
+  10: ['drcError', 'spacing', 'traceWidth', 'viaSize'],
+  11: ['rcCutoff', 'noiseType', 'ripple', 'db'],
+  12: ['timer555', 'touchPad', 'traceWidth', 'drcError']
+};
+
+Object.keys(GEN_MAP).forEach(id => {
+  const L = LESSONS['lesson' + id];
+  if (L) L.gen = GEN_MAP[id];
+});
+
 window.PCB_DATA = { DATA, COMPONENTS, LESSONS };

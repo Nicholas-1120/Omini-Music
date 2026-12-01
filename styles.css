@@ -209,6 +209,9 @@ main#app{position:relative;z-index:2;padding:28px;max-width:1400px;margin:0 auto
 .quiz-fb.ok{background:rgba(61,255,158,.09);border:1px solid rgba(61,255,158,.3);color:var(--ok)}
 .quiz-fb.no{background:rgba(255,90,60,.09);border:1px solid rgba(255,90,60,.3);color:#ff8f78}
 .quiz-actions{display:flex;justify-content:space-between;margin-top:6px}
+.quiz-meta{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;
+  padding-bottom:10px;border-bottom:1px dashed var(--bd);font-size:11.5px;color:var(--tx-3)}
+.quiz-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .quiz-result{text-align:center;padding:36px 20px}
 .quiz-big{font-family:var(--disp);font-size:64px;font-weight:900;color:var(--copper);text-shadow:0 0 24px rgba(255,204,0,.45);margin:10px 0}
 .quiz-result p{color:var(--tx-2);margin-bottom:22px}
