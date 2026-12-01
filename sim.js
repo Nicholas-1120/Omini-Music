@@ -366,6 +366,10 @@ class PCBSim {
     this.hoverPad = null;
     this.passed = false;
     this.ts = 1;
+    this.zoom = 1;
+    this.panX = 0;
+    this.panY = 0;
+    this.panning = null;
     this.mouse = { x: 0, y: 0 };
 
     this.mount();
@@ -391,6 +395,13 @@ class PCBSim {
               <i></i> 电源 0.5mm
             </button>
           </div>
+          <h4>视图</h4>
+          <div class="zoom-row">
+            <button class="tool-btn" data-z="-">−</button>
+            <span class="zoom-label" id="zoomLabel">100%</span>
+            <button class="tool-btn" data-z="+">+</button>
+          </div>
+          <button class="width-btn" data-z="reset" style="margin-top:6px;width:100%;justify-content:center">⤢ 复位视图</button>
           <h4>引导</h4>
           <div class="width-row">
             <button class="width-btn active" id="coachToggle">💡 显示下一步</button>
@@ -400,7 +411,8 @@ class PCBSim {
             1. 「连线」模式下点一下焊盘<br>
             2. 再点另一个焊盘 → 生成铜线<br>
             3. 跟着底部蓝色提示走<br>
-            4. 点「⚡ 通电测试」听声音
+            4. 点「⚡ 通电测试」听声音<br>
+            5. 滚轮缩放，中键拖动平移
           </div>
         </div>
 
@@ -441,6 +453,7 @@ class PCBSim {
     this.coachBar = this.host.querySelector('#coachBar');
     this.coachText = this.host.querySelector('#coachText');
     this.overlay = this.host.querySelector('#simOverlay');
+    this.zoomLabel = this.host.querySelector('#zoomLabel');
     this.coachOn = true;
     this.testCount = 0;
     if (this.cfg.hint && this.hintBox) this.hintBox.textContent = this.cfg.hint;
@@ -460,6 +473,31 @@ class PCBSim {
     this.canvas.addEventListener('pointerdown', this._down);
     this.canvas.addEventListener('pointermove', this._move);
     window.addEventListener('pointerup', this._up);
+
+    // 滚轮缩放（以光标为中心）
+    this._wheel = e => {
+      e.preventDefault();
+      const p = this.localPt(e);
+      this.zoomAt(Math.exp(-e.deltaY * 0.0016), p.x, p.y);
+      this.render();
+    };
+    this.canvas.addEventListener('wheel', this._wheel, { passive: false });
+
+    // 阻止中键的自动滚动
+    this._mdown = e => { if (e.button === 1) e.preventDefault(); };
+    this.canvas.addEventListener('mousedown', this._mdown);
+    this.canvas.addEventListener('auxclick', e => e.preventDefault());
+
+    // 视图按钮
+    this.host.querySelectorAll('[data-z]').forEach(b => {
+      b.addEventListener('click', () => {
+        const z = b.dataset.z;
+        if (z === 'reset') { this.zoom = 1; this.panX = 0; this.panY = 0; }
+        else if (z === '+') this.zoomAt(1.25);
+        else this.zoomAt(0.8);
+        this.render();
+      });
+    });
 
     // 窗口尺寸变化时重绘，重新计算字号补偿
     this._resize = () => this.render();
@@ -509,6 +547,8 @@ class PCBSim {
   destroy() {
     if (this._animT) { clearInterval(this._animT); this._animT = null; }
     if (this._resize) { window.removeEventListener('resize', this._resize); this._resize = null; }
+    if (this._wheel) { this.canvas.removeEventListener('wheel', this._wheel); this._wheel = null; }
+    if (this._mdown) { this.canvas.removeEventListener('mousedown', this._mdown); this._mdown = null; }
     if (this.scopeCanvas) {
       const i = AudioEngine.scopes.indexOf(this.scopeCanvas);
       if (i >= 0) AudioEngine.scopes.splice(i, 1);
@@ -529,10 +569,38 @@ class PCBSim {
 
   pt(e) {
     const r = this.canvas.getBoundingClientRect();
+    const lx = (e.clientX - r.left) * (this.W / r.width);
+    const ly = (e.clientY - r.top) * (this.H / r.height);
+    return {
+      x: (lx - this.panX) / this.zoom,
+      y: (ly - this.panY) / this.zoom
+    };
+  }
+
+  // 鼠标在画布内的逻辑坐标（未去平移缩放，用于缩放锚点）
+  localPt(e) {
+    const r = this.canvas.getBoundingClientRect();
     return {
       x: (e.clientX - r.left) * (this.W / r.width),
       y: (e.clientY - r.top) * (this.H / r.height)
     };
+  }
+
+  clampPan() {
+    const W = this.W, H = this.H;
+    this.panX = Math.min(W * 0.5, Math.max(W * 0.5 - W * this.zoom, this.panX));
+    this.panY = Math.min(H * 0.5, Math.max(H * 0.5 - H * this.zoom, this.panY));
+  }
+
+  zoomAt(factor, ax, ay) {
+    const cx = ax === undefined ? this.W / 2 : ax;
+    const cy = ay === undefined ? this.H / 2 : ay;
+    const wx = (cx - this.panX) / this.zoom;
+    const wy = (cy - this.panY) / this.zoom;
+    this.zoom = Math.max(0.6, Math.min(4, this.zoom * factor));
+    this.panX = cx - wx * this.zoom;
+    this.panY = cy - wy * this.zoom;
+    this.clampPan();
   }
 
   padPos(part, pad) {
@@ -568,6 +636,12 @@ class PCBSim {
   /* ---------- 交互 ---------- */
   onDown(e) {
     e.preventDefault();
+    if (e.button === 1) {
+      this.panning = { x: e.clientX, y: e.clientY };
+      this.canvas.style.cursor = 'grabbing';
+      return;
+    }
+    if (e.button !== 0) return;
     const { x, y } = this.pt(e);
 
     // 通关后可点触发元件再响一次
@@ -630,6 +704,15 @@ class PCBSim {
   }
 
   onMove(e) {
+    if (this.panning) {
+      const r = this.canvas.getBoundingClientRect();
+      this.panX += (e.clientX - this.panning.x) * (this.W / r.width);
+      this.panY += (e.clientY - this.panning.y) * (this.H / r.height);
+      this.panning = { x: e.clientX, y: e.clientY };
+      this.clampPan();
+      this.render();
+      return;
+    }
     const { x, y } = this.pt(e);
     this.mouse = { x, y };
     if (this.dragPart) {
@@ -649,6 +732,11 @@ class PCBSim {
   }
 
   onUp() {
+    if (this.panning) {
+      this.panning = null;
+      this.canvas.style.cursor = this.tool === 'move' ? 'grab' : this.tool === 'erase' ? 'not-allowed' : 'crosshair';
+      return;
+    }
     if (this.dragPart) {
       this.dragPart = null;
       this.canvas.style.cursor = this.tool === 'move' ? 'grab' : 'crosshair';
@@ -699,11 +787,20 @@ class PCBSim {
   /* ---------- 渲染 ---------- */
   render() {
     const ctx = this.ctx2d;
+
+    // 先在设备坐标清屏，避免缩放后清不干净
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.fillStyle = '#08160f';
+    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+    // 应用 缩放 + 平移
+    const s = this.dpr * this.zoom;
+    ctx.setTransform(s, 0, 0, s, this.dpr * this.panX, this.dpr * this.panY);
+
     ctx._ts = this.computeTs();
     this.updateCoach();
-    ctx.clearRect(0, 0, this.W, this.H);
-    ctx.fillStyle = '#08160f';
-    ctx.fillRect(0, 0, this.W, this.H);
+    if (this.zoomLabel) this.zoomLabel.textContent = Math.round(this.zoom * 100) + '%';
 
     // 板子
     const bx = 18, by = 18, bw = this.W - 36, bh = this.H - 36;
