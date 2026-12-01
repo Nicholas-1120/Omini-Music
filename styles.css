@@ -218,24 +218,24 @@ main#app{position:relative;z-index:2;padding:28px;max-width:1400px;margin:0 auto
 
 /* ---------- 模拟器 ---------- */
 .sim-task{background:var(--bg-card);border:1px solid var(--bd);border-radius:var(--radius);padding:16px 20px;margin-bottom:14px}
-.sim-task-title{font-family:var(--disp);font-size:13px;color:var(--copper);letter-spacing:1px;margin-bottom:6px}
-.sim-task-desc{font-size:13px;color:var(--tx-2)}
+.sim-task-title{font-family:var(--disp);font-size:14px;color:var(--copper);letter-spacing:1px;margin-bottom:6px}
+.sim-task-desc{font-size:14px;color:var(--tx-2)}
 .sim-task-desc b{color:var(--copper)}
 
 .sim-shell{display:grid;grid-template-columns:210px minmax(0,1fr) 250px;gap:14px;align-items:start}
 .sim-panel{background:var(--bg-panel);border:1px solid var(--bd);border-radius:var(--radius);padding:14px}
-.sim-panel h4{font-family:var(--disp);font-size:11px;color:var(--copper);letter-spacing:1px;margin-bottom:10px;text-transform:uppercase}
+.sim-panel h4{font-family:var(--disp);font-size:12px;color:var(--copper);letter-spacing:1px;margin-bottom:10px;text-transform:uppercase}
 .sim-panel h4:not(:first-child){margin-top:16px}
 
 .tool-row{display:flex;gap:6px;flex-wrap:wrap}
 .tool-btn{flex:1;min-width:52px;padding:8px 4px;background:var(--bg-card);border:1px solid var(--bd);border-radius:var(--radius);
-  color:var(--tx-2);font-family:var(--mono);font-size:11px;cursor:pointer;transition:.18s;text-align:center}
+  color:var(--tx-2);font-family:var(--mono);font-size:12px;cursor:pointer;transition:.18s;text-align:center}
 .tool-btn:hover{border-color:var(--bd-2);color:var(--tx)}
 .tool-btn.active{border-color:var(--copper);background:rgba(255,204,0,.14);color:var(--copper)}
 
 .width-row{display:flex;flex-direction:column;gap:6px}
 .width-btn{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--bg-card);border:1px solid var(--bd);
-  border-radius:var(--radius);color:var(--tx-2);font-family:var(--mono);font-size:11px;cursor:pointer;transition:.18s}
+  border-radius:var(--radius);color:var(--tx-2);font-family:var(--mono);font-size:12px;cursor:pointer;transition:.18s}
 .width-btn.active{border-color:var(--copper);background:rgba(255,204,0,.12);color:var(--copper)}
 .width-btn i{display:block;border-radius:2px;background:var(--copper)}
 .w-sig i{width:22px;height:2px}
@@ -243,18 +243,18 @@ main#app{position:relative;z-index:2;padding:28px;max-width:1400px;margin:0 auto
 
 .canvas-box{position:relative;background:var(--bg-panel);border:1px solid var(--bd);border-radius:var(--radius);overflow:hidden}
 #simCanvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
-.canvas-badge{position:absolute;left:10px;top:8px;font-size:10px;color:var(--tx-3);letter-spacing:1px;pointer-events:none}
+.canvas-badge{position:absolute;left:10px;top:8px;font-size:11px;color:var(--tx-3);letter-spacing:1px;pointer-events:none}
 .canvas-hint{position:absolute;right:10px;top:8px;font-size:10px;color:var(--tx-3);pointer-events:none}
 
 .scope-wrap{margin-bottom:10px}
 #scopeCanvas{display:block;width:100%;height:74px;background:#050d0a;border:1px solid var(--bd);border-radius:var(--radius)}
 
-.drc{display:flex;flex-direction:column;gap:6px;font-size:11.5px;max-height:190px;overflow-y:auto}
+.drc{display:flex;flex-direction:column;gap:6px;font-size:12.5px;max-height:190px;overflow-y:auto}
 .drc-item{display:flex;gap:7px;padding:7px 9px;border-radius:3px;line-height:1.45;border:1px solid transparent}
 .drc-item.err{background:rgba(255,90,60,.09);border-color:rgba(255,90,60,.3);color:#ff9d88}
 .drc-item.pass{background:rgba(61,255,158,.08);border-color:rgba(61,255,158,.28);color:var(--ok)}
 .drc-item.info{background:rgba(0,229,255,.06);border-color:rgba(0,229,255,.22);color:var(--signal)}
-.drc-empty{font-size:11.5px;color:var(--tx-3);padding:6px 0}
+.drc-empty{font-size:12.5px;color:var(--tx-3);padding:6px 0}
 .sim-actions{display:flex;flex-direction:column;gap:7px;margin-top:12px}
 .sim-actions .btn{width:100%}
 
@@ -364,17 +364,17 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 
 /* ---- 引导条 ---- */
 .coach{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:6;
-  display:flex;align-items:center;gap:9px;padding:8px 16px;max-width:93%;
-  background:rgba(6,20,14,.93);border:1px solid var(--signal);border-radius:20px;
-  font-size:12px;color:var(--signal);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  display:flex;align-items:center;gap:9px;padding:9px 18px;max-width:93%;
+  background:rgba(6,20,14,.94);border:1px solid var(--signal);border-radius:22px;
+  font-size:13.5px;color:var(--signal);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   box-shadow:0 4px 18px rgba(0,0,0,.5)}
 .coach b{color:var(--copper)}
 .coach-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:var(--signal);animation:blink 1.1s infinite}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
 
-.canvas-help{position:absolute;right:10px;top:8px;z-index:7;width:24px;height:24px;border-radius:50%;
+.canvas-help{position:absolute;right:10px;top:8px;z-index:7;width:27px;height:27px;border-radius:50%;
   background:var(--bg-card);border:1px solid var(--bd-2);color:var(--tx-2);font-family:var(--disp);
-  font-size:12px;cursor:pointer;transition:.2s;line-height:1}
+  font-size:13px;cursor:pointer;transition:.2s;line-height:1}
 .canvas-help:hover{border-color:var(--copper);color:var(--copper)}
 
 /* ---- 成功 / 帮助浮层 ---- */
@@ -418,5 +418,5 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
   .step-title{font-size:17px}
   .step-nav{flex-direction:column-reverse}
   .step-nav .btn{width:100%}
-  .coach{font-size:11px;padding:7px 12px}
+  .coach{font-size:12.5px;padding:8px 14px}
 }

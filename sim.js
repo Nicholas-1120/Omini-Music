@@ -32,6 +32,13 @@ function rr(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+/* 字号补偿：画布被缩小显示时，把字反向放大，保证屏幕上可读 */
+function fnt(ctx, size, weight) {
+  const ts = ctx._ts || 1;
+  const px = Math.round(size * ts);
+  ctx.font = (weight ? weight + ' ' : '') + px + 'px "JetBrains Mono", Consolas, monospace';
+}
+
 const PARTS = {
   power: {
     label: '电源', w: 100, h: 88,
@@ -40,11 +47,11 @@ const PARTS = {
       rr(ctx, -44, -34, 88, 68, 6);
       ctx.fillStyle = '#0c2b20'; ctx.fill();
       ctx.strokeStyle = C.bodyEdge; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = '#ff5a3c'; ctx.font = 'bold 13px var(--mono),monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#ff5a3c'; fnt(ctx, 14, 'bold'); ctx.textAlign = 'center';
       ctx.fillText('+', 0, -14);
-      ctx.fillStyle = C.text; ctx.font = 'bold 12px monospace';
+      ctx.fillStyle = C.text; fnt(ctx, 13, 'bold');
       ctx.fillText('5V', 0, 4);
-      ctx.fillStyle = C.textDim; ctx.font = '9px sans-serif';
+      ctx.fillStyle = C.textDim; fnt(ctx, 11);
       ctx.fillText('DC IN', 0, 18);
     }
   },
@@ -68,7 +75,7 @@ const PARTS = {
       ctx.strokeStyle = C.bodyEdge; ctx.stroke();
       ctx.strokeStyle = '#c9b27a'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(-5, -13); ctx.lineTo(-5, 13); ctx.moveTo(5, -13); ctx.lineTo(5, 13); ctx.stroke();
-      ctx.fillStyle = C.textDim; ctx.font = '8px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = C.textDim; fnt(ctx, 10); ctx.textAlign = 'center';
       ctx.fillText('0.1µ', 0, 24);
     }
   },
@@ -80,7 +87,7 @@ const PARTS = {
       ctx.beginPath();
       for (let i = 0; i < 4; i++) ctx.arc(-18 + i * 12, 0, 6, Math.PI, 0, false);
       ctx.stroke();
-      ctx.fillStyle = C.textDim; ctx.font = '8px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = C.textDim; fnt(ctx, 10); ctx.textAlign = 'center';
       ctx.fillText('L', 0, 16);
     }
   },
@@ -93,9 +100,9 @@ const PARTS = {
       ctx.strokeStyle = C.bodyEdge; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.fillStyle = '#0a1f18';
       ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = C.text; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = C.text; fnt(ctx, 12, 'bold'); ctx.textAlign = 'center';
       ctx.fillText('BZ', 0, -12);
-      ctx.fillStyle = '#ff9f1c'; ctx.font = '9px sans-serif';
+      ctx.fillStyle = '#ff9f1c'; fnt(ctx, 11);
       ctx.fillText('+', 10, 22);
     }
   },
@@ -110,7 +117,7 @@ const PARTS = {
       ctx.strokeStyle = C.bodyEdge; ctx.lineWidth = 1.4; ctx.stroke();
       ctx.beginPath(); ctx.arc(2, 0, 16, -Math.PI / 3, Math.PI / 3); ctx.stroke();
       ctx.beginPath(); ctx.arc(2, 0, 24, -Math.PI / 3.2, Math.PI / 3.2); ctx.stroke();
-      ctx.fillStyle = C.textDim; ctx.font = '8px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = C.textDim; fnt(ctx, 10); ctx.textAlign = 'center';
       ctx.fillText('8Ω', -4, 34);
     }
   },
@@ -126,7 +133,7 @@ const PARTS = {
         const x = -10 + a * 4, y = -10 + b * 4;
         if (x * x + y * y < 190) { ctx.beginPath(); ctx.arc(x, y, 1.1, 0, 7); ctx.fill(); }
       }
-      ctx.fillStyle = C.textDim; ctx.font = '8px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = C.textDim; fnt(ctx, 10); ctx.textAlign = 'center';
       ctx.fillText('MIC', 0, 30);
     }
   },
@@ -142,10 +149,10 @@ const PARTS = {
       ctx.moveTo(-34, -32); ctx.lineTo(34, 0); ctx.lineTo(-34, 32); ctx.closePath();
       ctx.fillStyle = '#12362a'; ctx.fill();
       ctx.strokeStyle = C.bodyEdge; ctx.lineWidth = 1.4; ctx.stroke();
-      ctx.fillStyle = C.textDim; ctx.font = '9px monospace'; ctx.textAlign = 'left';
+      ctx.fillStyle = C.textDim; fnt(ctx, 11); ctx.textAlign = 'left';
       ctx.fillText('+', -28, -14);
       ctx.fillText('−', -28, 22);
-      ctx.fillStyle = C.text; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = C.text; fnt(ctx, 11, 'bold'); ctx.textAlign = 'center';
       ctx.fillText('OP', -4, 2);
     }
   },
@@ -161,9 +168,9 @@ const PARTS = {
       ctx.fillStyle = '#12362a'; ctx.fill();
       ctx.strokeStyle = C.bodyEdge; ctx.lineWidth = 1.4; ctx.stroke();
       ctx.fillStyle = '#0a1f18'; ctx.fillRect(-34, -28, 14, 56);
-      ctx.fillStyle = C.text; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = C.text; fnt(ctx, 12, 'bold'); ctx.textAlign = 'center';
       ctx.fillText('AMP', 8, 0);
-      ctx.fillStyle = C.textDim; ctx.font = '8px monospace';
+      ctx.fillStyle = C.textDim; fnt(ctx, 10);
       ctx.fillText('Class-D', 8, 14);
       ctx.save(); ctx.translate(-40, 0);
       ctx.strokeStyle = '#c9b27a'; ctx.lineWidth = 1.4; ctx.beginPath();
@@ -185,7 +192,7 @@ const PARTS = {
       ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(8, 0);
       ctx.moveTo(8, 0); ctx.lineTo(14, -5); ctx.moveTo(8, 0); ctx.lineTo(14, 5);
       ctx.stroke();
-      ctx.fillStyle = C.textDim; ctx.font = '8px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = C.textDim; fnt(ctx, 10); ctx.textAlign = 'center';
       ctx.fillText('VOL', -6, 16);
     }
   },
@@ -199,9 +206,9 @@ const PARTS = {
       rr(ctx, -38, -36, 76, 72, 4);
       ctx.fillStyle = '#0d2a20'; ctx.fill();
       ctx.strokeStyle = C.bodyEdge; ctx.lineWidth = 1.4; ctx.stroke();
-      ctx.fillStyle = C.text; ctx.font = 'bold 17px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = C.text; fnt(ctx, 18, 'bold'); ctx.textAlign = 'center';
       ctx.fillText('555', 0, 0);
-      ctx.fillStyle = C.textDim; ctx.font = '8px monospace';
+      ctx.fillStyle = C.textDim; fnt(ctx, 10);
       ctx.fillText('TIMER', 0, 14);
       ctx.beginPath(); ctx.arc(-30, -28, 3, 0, 7); ctx.fillStyle = '#ffcc00'; ctx.fill();
     }
@@ -217,7 +224,7 @@ const PARTS = {
       }
       ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2);
       ctx.fillStyle = '#ffcc00'; ctx.fill();
-      ctx.fillStyle = C.textDim; ctx.font = '8px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = C.textDim; fnt(ctx, 10); ctx.textAlign = 'center';
       ctx.fillText('TOUCH', 0, 34);
     }
   },
@@ -233,7 +240,7 @@ const PARTS = {
       ctx.strokeStyle = C.bodyEdge; ctx.lineWidth = 1.4; ctx.stroke();
       ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2);
       ctx.strokeStyle = '#c9b27a'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = C.textDim; ctx.font = '8px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = C.textDim; fnt(ctx, 10); ctx.textAlign = 'center';
       ctx.fillText('3.5mm', 0, 26);
     }
   },
@@ -249,7 +256,7 @@ const PARTS = {
       ctx.beginPath(); ctx.arc(0, -14, 1.8, 0, 7); ctx.fill();
       ctx.strokeStyle = 'rgba(255,204,0,.35)'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(0, 14); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = C.textDim; ctx.font = '7px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = C.textDim; fnt(ctx, 9); ctx.textAlign = 'center';
       ctx.fillText('VIA', 0, 34);
     }
   },
@@ -264,9 +271,9 @@ const PARTS = {
       rr(ctx, -50, -38, 100, 76, 4);
       ctx.fillStyle = '#0d241c'; ctx.fill();
       ctx.strokeStyle = C.bodyEdge; ctx.lineWidth = 1.4; ctx.stroke();
-      ctx.fillStyle = C.text; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = C.text; fnt(ctx, 12, 'bold'); ctx.textAlign = 'center';
       ctx.fillText('MCU', 0, -2);
-      ctx.fillStyle = C.textDim; ctx.font = '8px monospace';
+      ctx.fillStyle = C.textDim; fnt(ctx, 10);
       ctx.fillText('I2S MASTER', 0, 13);
       ctx.fillStyle = '#ffcc00';
       ctx.beginPath(); ctx.arc(-44, -32, 3, 0, 7); ctx.fill();
@@ -283,9 +290,9 @@ const PARTS = {
       rr(ctx, -50, -38, 100, 76, 4);
       ctx.fillStyle = '#0d241c'; ctx.fill();
       ctx.strokeStyle = C.bodyEdge; ctx.lineWidth = 1.4; ctx.stroke();
-      ctx.fillStyle = C.text; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = C.text; fnt(ctx, 12, 'bold'); ctx.textAlign = 'center';
       ctx.fillText('DAC', 0, -2);
-      ctx.fillStyle = C.textDim; ctx.font = '8px monospace';
+      ctx.fillStyle = C.textDim; fnt(ctx, 10);
       ctx.fillText('I2S SLAVE', 0, 13);
       ctx.fillStyle = '#ffcc00';
       ctx.beginPath(); ctx.arc(-44, -32, 3, 0, 7); ctx.fill();
@@ -305,7 +312,7 @@ const PARTS = {
         if (x === -12) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.stroke();
-      ctx.fillStyle = C.textDim; ctx.font = '8px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = C.textDim; fnt(ctx, 10); ctx.textAlign = 'center';
       ctx.fillText('SIG', 0, 30);
     }
   },
@@ -316,9 +323,9 @@ const PARTS = {
       ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2);
       ctx.fillStyle = '#12362a'; ctx.fill();
       ctx.strokeStyle = '#ffcc00'; ctx.lineWidth = 1.6; ctx.stroke();
-      ctx.fillStyle = '#ffcc00'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffcc00'; fnt(ctx, 14, 'bold'); ctx.textAlign = 'center';
       ctx.fillText('★', 0, 5);
-      ctx.fillStyle = C.textDim; ctx.font = '8px monospace';
+      ctx.fillStyle = C.textDim; fnt(ctx, 10);
       ctx.fillText('GND', 0, 31);
     }
   },
@@ -331,7 +338,7 @@ const PARTS = {
       ctx.strokeStyle = '#ff8f78'; ctx.lineWidth = 1; ctx.stroke();
       ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(6, -8); ctx.lineTo(14, -14); ctx.moveTo(10, -6); ctx.lineTo(18, -10); ctx.stroke();
-      ctx.fillStyle = C.textDim; ctx.font = '8px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = C.textDim; fnt(ctx, 10); ctx.textAlign = 'center';
       ctx.fillText('LED', 0, 24);
     }
   }
@@ -358,6 +365,7 @@ class PCBSim {
     this.dragOffset = { x: 0, y: 0 };
     this.hoverPad = null;
     this.passed = false;
+    this.ts = 1;
     this.mouse = { x: 0, y: 0 };
 
     this.mount();
@@ -453,6 +461,10 @@ class PCBSim {
     this.canvas.addEventListener('pointermove', this._move);
     window.addEventListener('pointerup', this._up);
 
+    // 窗口尺寸变化时重绘，重新计算字号补偿
+    this._resize = () => this.render();
+    window.addEventListener('resize', this._resize);
+
     this.host.querySelectorAll('.tool-btn[data-tool]').forEach(b => {
       b.addEventListener('click', () => {
         this.tool = b.dataset.tool;
@@ -496,6 +508,7 @@ class PCBSim {
 
   destroy() {
     if (this._animT) { clearInterval(this._animT); this._animT = null; }
+    if (this._resize) { window.removeEventListener('resize', this._resize); this._resize = null; }
     if (this.scopeCanvas) {
       const i = AudioEngine.scopes.indexOf(this.scopeCanvas);
       if (i >= 0) AudioEngine.scopes.splice(i, 1);
@@ -507,6 +520,13 @@ class PCBSim {
   }
 
   /* ---------- 坐标 ---------- */
+  // 画布被 CSS 缩小显示时，算出文字需要反向放大的倍数
+  computeTs() {
+    const rect = this.canvas.getBoundingClientRect();
+    const cw = rect.width || this.W;
+    return Math.min(2.2, Math.max(1, this.W / cw));
+  }
+
   pt(e) {
     const r = this.canvas.getBoundingClientRect();
     return {
@@ -520,13 +540,14 @@ class PCBSim {
   }
 
   findPad(x, y) {
+    const hit = 12 + Math.min(8, (this.ts - 1) * 6);
     for (let i = this.parts.length - 1; i >= 0; i--) {
       const p = this.parts[i];
       const def = PARTS[p.type];
       if (!def) continue;
       for (const pad of def.pads) {
         const pos = this.padPos(p, pad);
-        if ((x - pos.x) ** 2 + (y - pos.y) ** 2 < 144) {
+        if ((x - pos.x) ** 2 + (y - pos.y) ** 2 < hit * hit) {
           return { part: p, pad, key: p.id + '.' + pad.id, x: pos.x, y: pos.y };
         }
       }
@@ -678,6 +699,7 @@ class PCBSim {
   /* ---------- 渲染 ---------- */
   render() {
     const ctx = this.ctx2d;
+    ctx._ts = this.computeTs();
     this.updateCoach();
     ctx.clearRect(0, 0, this.W, this.H);
     ctx.fillStyle = '#08160f';
@@ -710,7 +732,7 @@ class PCBSim {
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = z.labelColor || 'rgba(0,229,255,.75)';
-      ctx.font = 'bold 12px sans-serif';
+      fnt(ctx, 13, 'bold');
       ctx.textAlign = 'left';
       ctx.fillText(z.label, z.x + 12, z.y + 22);
     }
@@ -778,37 +800,39 @@ class PCBSim {
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle = 'rgba(61,255,158,.9)';
-        ctx.font = 'bold 9px sans-serif';
+        fnt(ctx, 11, 'bold');
         ctx.textAlign = 'center';
         ctx.fillText('点我', 0, -d.h / 2 - 8);
       }
 
       // 位号
       ctx.fillStyle = 'rgba(216,239,228,.55)';
-      ctx.font = '9px monospace';
+      fnt(ctx, 11);
       ctx.textAlign = 'center';
       ctx.fillText(p.id, 0, -d.h / 2 + 10);
 
       // 焊盘
+      const grow = Math.min(3.5, (this.ts - 1) * 3);
       for (const pad of d.pads) {
         const isSel = this.selected && this.selected.key === p.id + '.' + pad.id;
         const isHover = this.hoverPad === p.id + '.' + pad.id;
-        const r = isSel ? 8 : isHover ? 7 : 5.5;
+        const r = (isSel ? 8 : isHover ? 7 : 5.5) + grow;
         ctx.beginPath();
         ctx.arc(pad.x, pad.y, r, 0, Math.PI * 2);
         ctx.fillStyle = isSel ? '#00e5ff' : isHover ? '#fff2b8' : C.pad;
         ctx.fill();
         ctx.strokeStyle = C.padEdge; ctx.lineWidth = 1.2; ctx.stroke();
         if (isSel) {
-          ctx.beginPath(); ctx.arc(pad.x, pad.y, 13, 0, Math.PI * 2);
+          ctx.beginPath(); ctx.arc(pad.x, pad.y, r + 5, 0, Math.PI * 2);
           ctx.strokeStyle = 'rgba(0,229,255,.55)'; ctx.lineWidth = 1.5; ctx.stroke();
         }
         if (pad.show) {
-          ctx.fillStyle = 'rgba(255,235,170,.8)';
-          ctx.font = '8px monospace';
+          ctx.fillStyle = 'rgba(255,235,170,.92)';
+          fnt(ctx, 10);
+          const ts = this.ts || 1;
           ctx.textAlign = pad.x < 0 ? 'right' : pad.x > 0 ? 'left' : 'center';
-          const offX = pad.x < 0 ? -9 : pad.x > 0 ? 9 : 0;
-          const offY = pad.y > 0 ? 14 : pad.y < 0 ? -8 : 4;
+          const offX = (pad.x < 0 ? -9 : pad.x > 0 ? 9 : 0) * ts;
+          const offY = (pad.y > 0 ? 14 : pad.y < 0 ? -8 : 4) * ts;
           ctx.fillText(pad.id, pad.x + offX, pad.y + offY);
         }
       }
