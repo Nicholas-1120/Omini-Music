@@ -21,6 +21,11 @@ const C = {
   err: '#ff5a3c'
 };
 
+// 每条走线一个颜色，互相区分
+const NET_COLORS = ['#ffd54f', '#4dd0e1', '#7ee787', '#ff8ad8', '#ffb26b', '#a8a2ff', '#ffe066'];
+// 走线"车道"偏移候选，避免多条线叠成同一条
+const LANES = [-30, -18, -6, 6, 18, 30];
+
 function rr(ctx, x, y, w, h, r) {
   const rad = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
@@ -356,7 +361,8 @@ class PCBSim {
     this.parts = (cfg.parts || []).map(p => ({ ...p }));
     this.zones = cfg.zones || [];
     this.traces = [];
-    (cfg.preset || []).forEach(([a, b, w]) => this.traces.push({ a, b, width: w || 'signal', preset: true }));
+    this.traceSeq = 0;
+    (cfg.preset || []).forEach(([a, b, w]) => this.traces.push(this.makeTrace(a, b, w || 'signal', true)));
 
     this.tool = cfg.type === 'layout' ? 'move' : 'wire';
     this.lineWidthKind = 'signal';
@@ -535,7 +541,9 @@ class PCBSim {
     });
 
     this.host.querySelector('#btnClear').addEventListener('click', () => {
-      this.traces = (this.cfg.preset || []).map(([a, b, w]) => ({ a, b, width: w || 'signal', preset: true }));
+      this.traceSeq = 0;
+      this.traces = [];
+      (this.cfg.preset || []).forEach(([a, b, w]) => this.traces.push(this.makeTrace(a, b, w || 'signal', true)));
       this.selected = null;
       this.passed = false;
       this.render();
@@ -744,6 +752,53 @@ class PCBSim {
     }
   }
 
+  makeTrace(a, b, width, preset) {
+    const lane = this.pickLane(a, b);
+    const color = NET_COLORS[this.traceSeq++ % NET_COLORS.length];
+    return { a, b, width, lane, color, preset: !!preset };
+  }
+
+  // 选一条和已有走线重叠最少的路由车道
+  pickLane(a, b) {
+    const A = this.keyPos(a), B = this.keyPos(b);
+    if (!A || !B) return 0;
+    let best = 0, bestScore = Infinity;
+    for (const k of LANES) {
+      const pts = this.routePoints(A, B, k);
+      let score = Math.abs(k) * 0.6;      // 轻微偏好小偏移
+      for (const t of this.traces) {
+        const A2 = this.keyPos(t.a), B2 = this.keyPos(t.b);
+        if (!A2 || !B2) continue;
+        score += this.overlapScore(pts, this.routePoints(A2, B2, t.lane || 0));
+      }
+      if (score < bestScore - 0.01) { bestScore = score; best = k; }
+    }
+    return best;
+  }
+
+  // 两条折线中"共线且贴近"的部分总长度
+  overlapScore(p1, p2) {
+    let total = 0;
+    for (let i = 0; i < p1.length - 1; i++) {
+      const a1 = p1[i], b1 = p1[i + 1];
+      const h1 = Math.abs(a1.y - b1.y) < 0.5, v1 = Math.abs(a1.x - b1.x) < 0.5;
+      for (let j = 0; j < p2.length - 1; j++) {
+        const a2 = p2[j], b2 = p2[j + 1];
+        const h2 = Math.abs(a2.y - b2.y) < 0.5, v2 = Math.abs(a2.x - b2.x) < 0.5;
+        if (h1 && h2 && Math.abs(a1.y - a2.y) < 7) {
+          const lo = Math.max(Math.min(a1.x, b1.x), Math.min(a2.x, b2.x));
+          const hi = Math.min(Math.max(a1.x, b1.x), Math.max(a2.x, b2.x));
+          if (hi > lo) total += hi - lo;
+        } else if (v1 && v2 && Math.abs(a1.x - a2.x) < 7) {
+          const lo = Math.max(Math.min(a1.y, b1.y), Math.min(a2.y, b2.y));
+          const hi = Math.min(Math.max(a1.y, b1.y), Math.max(a2.y, b2.y));
+          if (hi > lo) total += hi - lo;
+        }
+      }
+    }
+    return total;
+  }
+
   addTrace(a, b, width) {
     // 已存在同一条则提升线宽而不是重复画
     const exist = this.traces.find(t => (t.a === a && t.b === b) || (t.a === b && t.b === a));
@@ -751,7 +806,7 @@ class PCBSim {
       if (exist.width !== 'power' && width === 'power') exist.width = 'power';
       return;
     }
-    this.traces.push({ a, b, width });
+    this.traces.push(this.makeTrace(a, b, width, false));
   }
 
   traceAt(x, y) {
@@ -760,9 +815,11 @@ class PCBSim {
       if (t.preset) continue;
       const A = this.keyPos(t.a), B = this.keyPos(t.b);
       if (!A || !B) continue;
-      const segs = this.routeSegments(A, B);
+      const pts = this.routePoints(A, B, t.lane || 0);
       const tol = t.width === 'power' ? 8 : 5;
-      for (const s of segs) if (distToSeg(x, y, s[0], s[1]) < tol) return i;
+      for (let k = 0; k < pts.length - 1; k++) {
+        if (distToSeg(x, y, pts[k], pts[k + 1]) < tol) return i;
+      }
     }
     return -1;
   }
@@ -777,11 +834,29 @@ class PCBSim {
     return this.padPos(p, pad);
   }
 
-  routeSegments(A, B) {
-    if (Math.abs(B.x - A.x) >= Math.abs(B.y - A.y)) {
-      return [[A, { x: B.x, y: A.y }], [{ x: B.x, y: A.y }, B]];
+  // 折线走线：起点和终点各让开一点，两端都走独立"车道"，避免叠线
+  routePoints(A, B, lane) {
+    const k = lane || 0;
+    if (Math.abs(k) < 0.5) {
+      if (Math.abs(B.x - A.x) >= Math.abs(B.y - A.y)) return [A, { x: B.x, y: A.y }, B];
+      return [A, { x: A.x, y: B.y }, B];
     }
-    return [[A, { x: A.x, y: B.y }], [{ x: A.x, y: B.y }, B]];
+    if (Math.abs(B.x - A.x) >= Math.abs(B.y - A.y)) {
+      return [
+        A,
+        { x: A.x, y: A.y + k },
+        { x: B.x + k, y: A.y + k },
+        { x: B.x + k, y: B.y },
+        B
+      ];
+    }
+    return [
+      A,
+      { x: A.x + k, y: A.y },
+      { x: A.x + k, y: B.y + k },
+      { x: B.x, y: B.y + k },
+      B
+    ];
   }
 
   /* ---------- 渲染 ---------- */
@@ -834,21 +909,34 @@ class PCBSim {
       ctx.fillText(z.label, z.x + 12, z.y + 22);
     }
 
-    // 走线
-    for (const t of this.traces) {
+    // 走线：先画深色描边，再画铜线，交叉处也能分清
+    for (let i = 0; i < this.traces.length; i++) {
+      const t = this.traces[i];
       const A = this.keyPos(t.a), B = this.keyPos(t.b);
       if (!A || !B) continue;
-      const segs = this.routeSegments(A, B);
-      ctx.strokeStyle = t.width === 'power' ? C.pw : C.sig;
-      ctx.lineWidth = t.width === 'power' ? 8 : 3;
+      const pts = this.routePoints(A, B, t.lane || 0);
+      const w = t.width === 'power' ? 7 : 3;
+      const col = t.color || NET_COLORS[i % NET_COLORS.length];
+
+      const path = () => {
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y);
+        ctx.stroke();
+      };
+
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.globalAlpha = t.preset ? 0.55 : 0.95;
-      ctx.beginPath();
-      ctx.moveTo(segs[0][0].x, segs[0][0].y);
-      ctx.lineTo(segs[0][1].x, segs[0][1].y);
-      ctx.lineTo(segs[1][1].x, segs[1][1].y);
-      ctx.stroke();
+      ctx.globalAlpha = t.preset ? 0.5 : 0.92;
+
+      ctx.strokeStyle = '#04140e';
+      ctx.lineWidth = w + 3;
+      path();
+
+      ctx.strokeStyle = col;
+      ctx.lineWidth = w;
+      path();
+
       ctx.globalAlpha = 1;
     }
 
